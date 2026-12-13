@@ -162,6 +162,18 @@ The live database is the Neon project in `.neon`: its `production` branch serves
 3. **Domain.** In Netlify, open Domain management and add the custom domain. At the DNS provider for the parent domain, add a `CNAME` record from the subdomain (for example `kumkumpatel` on `evolw.in`) to the site's `<name>.netlify.app` address. Netlify issues the HTTPS certificate once the record resolves.
 4. **First sign-in.** The owner account comes from the seed. Sign in on the live site, change its password under Account straight away, then work through the list below.
 
+### Vercel and Neon
+
+Vercel's free Hobby plan is for non-commercial use only, so host a studio's site on a Pro team.
+
+- **`vercel.json`** runs the site's server code in Singapore (`sin1`), next to the Neon database. Its build command applies migrations on production deploys only, then builds.
+- **Project.** Import this repository into the team, and set Settings → Git → Production Branch to the branch you publish.
+- **Environment variables.**
+  - Production: `DATABASE_URL` (the `production` pooled connection string), `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_STUDIO_TIMEZONE`.
+  - Preview: `DATABASE_URL` from the `dev` branch, so preview deploys never touch the live database.
+  - No `CLIENT_IP_HEADER` is needed: Vercel sets `X-Forwarded-For` itself, and the default `TRUSTED_PROXY_HOPS=1` reads it.
+- **Domain.** Add the domain under Settings → Domains, then point the DNS record at the target Vercel shows.
+
 ## Before going live
 
 - **Rotate the leaked database password.** The old Tiger Cloud credentials were committed to this repository's history, in the old `scripts/set-hero-video.js`. Removing the file does not remove them from git history.
