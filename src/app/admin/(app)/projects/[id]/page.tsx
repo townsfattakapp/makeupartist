@@ -9,8 +9,11 @@ import { listActivities } from '@/lib/server/domain/activities';
 import { listTasks } from '@/lib/server/domain/tasks';
 import { listAttachments } from '@/lib/server/domain/files';
 import { getSettings } from '@/lib/server/domain/settings';
+import { quotationSummary } from '@/lib/server/domain/quotations';
+import { quotationBadge } from '@/lib/quotation';
+import { FileText } from 'lucide-react';
 import { listTeam } from '@/lib/server/domain/team';
-import { Avatar, Badge, EmptyState, KeyValue, NoAccess, PageHeader, Panel } from '@/components/admin/primitives';
+import { Avatar, Badge, EmptyState, KeyValue, LinkButton, NoAccess, PageHeader, Panel } from '@/components/admin/primitives';
 import { Timeline } from '@/components/admin/Timeline';
 import { TasksPanel } from '@/components/admin/TasksPanel';
 import { AttachmentsPanel } from '@/components/admin/AttachmentsPanel';
@@ -49,7 +52,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const canEdit = userCan(user, 'projects.edit');
   const canConfirm = userCan(user, 'bookings.confirm');
   const closed = p.status === 'CANCELLED' || p.status === 'COMPLETED';
-  const [customer, sessions, activities, tasks, attachments, settings, team, contract, payments, expenses, preview] = await Promise.all([
+  const canQuote = showMoney && canEdit;
+  const [customer, sessions, activities, tasks, attachments, settings, team, contract, payments, expenses, preview, quotation] = await Promise.all([
     getCustomer(p.customerId),
     listBookings({ projectId: p.id, sort: 'date_asc', pageSize: 100 }),
     listActivities({ projectId: p.id }),
@@ -62,6 +66,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     showMoney ? listExpenses({ projectId: p.id }) : Promise.resolve([]),
     // What cancelling today would keep and refund, by the project's own policies.
     showMoney && canEdit && canConfirm && !closed ? projectCancellationPreview(p.id, 'CLIENT') : Promise.resolve(null),
+    canQuote ? quotationSummary({ kind: 'PROJECT', id: p.id }) : Promise.resolve(null),
   ]);
   const unconfirmed = sessions.rows.filter((s) => PRE_CONFIRMATION_STATUSES.includes(s.status)).length;
   const today = todayISO();
@@ -79,10 +84,22 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               {PROJECT_STATUSES[p.status]}
             </Badge>
             <span className="text-[13px] text-muted">{PROJECT_TYPES[p.type]}</span>
+            {quotation?.latest && (
+              <Link href={`/admin/projects/${p.id}/quotation`} className="hover:opacity-80">
+                <Badge tone={quotationBadge(quotation.latest, quotation.stale).tone}>
+                  {quotation.latest.number} · {quotationBadge(quotation.latest, quotation.stale).label}
+                </Badge>
+              </Link>
+            )}
           </>
         }
         actions={
           <>
+            {canQuote && p.status !== 'CANCELLED' && (
+              <LinkButton href={`/admin/projects/${p.id}/quotation`}>
+                <FileText className="h-4 w-4" /> {quotation?.latest ? 'Quotation' : 'Make quotation'}
+              </LinkButton>
+            )}
             {userCan(user, 'messages.send') && <WhatsAppComposer links={{ projectId: p.id }} defaultTemplate="follow_up" />}
             <ProjectActions
               project={{ id: p.id, reference: p.reference, status: p.status }}

@@ -7,7 +7,7 @@ import { Dialog } from './overlay';
 import { openWhatsAppAction, prepareMessagesAction, sendWhatsAppAction } from '@/app/admin/(app)/messages/actions';
 import { whatsappLink } from '@/lib/format';
 
-type Links = { leadId?: string; customerId?: string; bookingId?: string; projectId?: string };
+type Links = { leadId?: string; customerId?: string; bookingId?: string; projectId?: string; quotationId?: string };
 type Prepared = Extract<Awaited<ReturnType<typeof prepareMessagesAction>>, { ok: true }>['data'];
 
 /**

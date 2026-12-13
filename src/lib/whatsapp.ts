@@ -27,6 +27,26 @@ export function missingVariables(body: string, vars: Record<string, string | nul
   return templateVariablesInOrder(body).filter((k) => !(vars[k] ?? '').toString().trim());
 }
 
+/**
+ * Variables a sentence can do without: when one has no value, the sentence that uses it is left
+ * out of an editable message instead of showing "[valid until]". A quotation without an end date,
+ * or a quick quotation sent from a lead (no link yet), reads as a normal message.
+ */
+export const OPTIONAL_VARIABLES = ['valid_until', 'quotation_link', 'quotation_number'] as const;
+
+/** The template with every sentence (or line) that uses an empty optional variable removed. */
+export function withoutEmptyOptional(body: string, vars: Record<string, string | null | undefined>, optional: readonly string[] = OPTIONAL_VARIABLES): string {
+  const empty = optional.filter((k) => !(vars[k] ?? '').toString().trim());
+  if (!empty.length) return body;
+  const uses = (text: string) => [...text.matchAll(VAR_RE)].some((m) => empty.includes(m[1]));
+  return body
+    .split('\n')
+    .map((line) => (uses(line) ? line.split(/(?<=[.!?])\s+/).filter((s) => !uses(s)).join(' ') : line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 const STOP_WORDS = new Set(['STOP', 'STOP ALL', 'STOPALL', 'UNSUBSCRIBE', 'OPT OUT', 'OPTOUT', 'OPT-OUT']);
 const START_WORDS = new Set(['START', 'UNSTOP', 'SUBSCRIBE', 'OPT IN', 'OPTIN', 'OPT-IN']);
 

@@ -7,6 +7,8 @@ import { loadSettings } from './settings';
 import { addDays, formatDate, formatTimeRange, money, normalizePhone } from '@/lib/format';
 import { policiesOf } from '@/lib/policies';
 import { whatsappConfig } from '../whatsapp/config';
+import { quotationUrl } from '@/lib/quotation';
+import { OPTIONAL_VARIABLES } from '@/lib/whatsapp';
 
 export interface MessageTemplate {
   id: string;
@@ -90,7 +92,7 @@ export async function saveTemplate(id: string | null, t: Omit<MessageTemplate, '
 export const TEMPLATE_VARIABLES = [
   'customer_name', 'studio_name', 'studio_phone', 'reference', 'service', 'event_date', 'event_time', 'location', 'amount', 'balance',
   'advance_amount', 'balance_due_date', 'receipt_number', 'payment_amount', 'charge_description', 'charge_amount', 'previous_date',
-  'cancellation_charge', 'refund_amount', 'reschedule_fee', 'task_date', 'course',
+  'cancellation_charge', 'refund_amount', 'reschedule_fee', 'task_date', 'course', 'quotation_number', 'quotation_link', 'valid_until',
 ] as const;
 
 export function renderTemplate(body: string, vars: Record<string, string | null | undefined>): string {
@@ -104,6 +106,8 @@ export interface ContextLinks {
   customerId?: string | null;
   paymentId?: string | null;
   academyApplicationId?: string | null;
+  /** A quotation: its link, number, total, advance and end date fill the quotation message. */
+  quotationId?: string | null;
 }
 
 /** Variables for a booking, project, lead or payment, used to fill templates. */
@@ -118,6 +122,8 @@ export async function messageContext(
   bookingId: string | null;
   projectId: string | null;
   academyApplicationId: string | null;
+  /** Variables whose sentence is left out of an editable message when they are empty. */
+  optional: string[];
 }> {
   const settings = await loadSettings(db);
   const policies = policiesOf(settings);
@@ -130,6 +136,16 @@ export async function messageContext(
   const advancePct = settings.advancePercent ?? 30;
   const dueDate = (eventDate: string | null) =>
     eventDate && policies.balanceDueDaysBefore !== null ? formatDate(addDays(eventDate, -policies.balanceDueDaysBefore), 'long') : '';
+
+  // A quotation belongs to its booking or project; its own amounts are filled in after theirs.
+  const quotation = links.quotationId
+    ? await one(`SELECT number, token, total, advance_amount, valid_until, booking_id, project_id, customer_id FROM quotations WHERE id = $1`, [links.quotationId], db)
+    : null;
+  if (quotation) {
+    bookingId = bookingId ?? quotation.booking_id;
+    projectId = projectId ?? quotation.project_id;
+    customerId = customerId ?? quotation.customer_id;
+  }
 
   if (links.paymentId) {
     const p = await one(`SELECT * FROM payments WHERE id = $1`, [links.paymentId], db);
@@ -237,7 +253,20 @@ export async function messageContext(
   }
   // A payment receipt talks about the payment, not the whole booking value.
   if (vars.payment_amount) vars.amount = vars.payment_amount;
-  return { vars, to, customerId, leadId, bookingId, projectId, academyApplicationId };
+  // A quotation states its own price, which stays as sent even if the booking changes later.
+  if (quotation) {
+    Object.assign(vars, {
+      quotation_number: quotation.number,
+      quotation_link: quotationUrl(quotation.token),
+      amount: money(quotation.total),
+      advance_amount: quotation.advance_amount > 0 ? money(quotation.advance_amount) : '',
+      valid_until: quotation.valid_until ? formatDate(quotation.valid_until, 'long') : '',
+    });
+  }
+  const optional: string[] = [...OPTIONAL_VARIABLES];
+  // A quotation that asks for no advance: the advance sentence is left out instead of "[advance amount]".
+  if (quotation && !vars.advance_amount) optional.push('advance_amount');
+  return { vars, to, customerId, leadId, bookingId, projectId, academyApplicationId, optional };
 }
 
 /**

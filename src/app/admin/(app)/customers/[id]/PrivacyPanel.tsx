@@ -163,6 +163,7 @@ function EraseDialog({ open, onClose, id, blockers }: { open: boolean; onClose: 
             <li>Name, phone, WhatsApp, email, address and beauty profile</li>
             <li>Their enquiries, message contents and phone numbers in messages</li>
             <li>Notes, call logs and stored files such as reference photos</li>
+            <li>Their quotations; links already sent stop working</li>
           </ul>
         </div>
         <div>

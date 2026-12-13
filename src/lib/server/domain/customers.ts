@@ -364,6 +364,11 @@ export async function exportCustomerData(id: string): Promise<Record<string, unk
       ORDER BY m.created_at`,
     [id],
   );
+  const quotations = await many(
+    `SELECT number, created_at, total, advance_amount, valid_until, sent_at, withdrawn_at, doc
+       FROM quotations WHERE customer_id = $1 ORDER BY created_at`,
+    [id],
+  );
   const files = await many(
     `SELECT a.label, f.filename, f.mime_type, f.size_bytes, a.created_at
        FROM attachments a JOIN files f ON f.id = a.file_id
@@ -376,7 +381,7 @@ export async function exportCustomerData(id: string): Promise<Record<string, unk
   return {
     exportedAt: new Date().toISOString(),
     about:
-      'A copy of the personal data the studio holds about this client: contact details, booking requests, bookings, payments, messages and the names of stored files. Staff-only notes are included.',
+      'A copy of the personal data the studio holds about this client: contact details, booking requests, bookings, quotations, payments, messages and the names of stored files. Staff-only notes are included.',
     customer: {
       name: c.name,
       phone: c.phone,
@@ -400,6 +405,7 @@ export async function exportCustomerData(id: string): Promise<Record<string, unk
     bookingRequests: leads,
     bookings,
     projects,
+    quotations,
     payments,
     messages,
     files,
@@ -511,6 +517,8 @@ export async function eraseCustomer(
       [projectIds],
     );
     await c.query(`UPDATE payments SET notes = NULL WHERE customer_id = $1`, [id]);
+    // Quotations hold the client's name and event details and are not accounting records: removed, links stop working.
+    await c.query(`DELETE FROM quotations WHERE customer_id = $1 OR booking_id = ANY($2::uuid[]) OR project_id = ANY($3::uuid[])`, [id, bookingIds, projectIds]);
     // Names typed into titles ("First contact with …", "… wedding") become "erased customer".
     for (const name of names) {
       await c.query(`UPDATE tasks SET title = replace(title, $5, 'erased customer') WHERE ${linked}`, [...linkParams, name]);

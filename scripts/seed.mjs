@@ -210,7 +210,7 @@ try {
   // --- Message templates (WhatsApp) -------------------------------------------
   const templates = [
     ['lead_first_reply', 'First reply to a new enquiry', 'Hi {{customer_name}}, thank you for your enquiry for {{event_date}}. This is {{studio_name}}. Could you tell me a little more about your event and outfit? I will share availability and pricing right after.'],
-    ['quotation', 'Quotation', 'Hi {{customer_name}}, as discussed, the quotation for {{service}} on {{event_date}} is {{amount}}. An advance of {{advance_amount}} confirms the date. Reference: {{reference}}.'],
+    ['quotation', 'Quotation', 'Hi {{customer_name}}, as discussed, the quotation for {{service}} on {{event_date}} is {{amount}}. An advance of {{advance_amount}} confirms the date. The price holds until {{valid_until}}. Reference: {{reference}}.\n\nSee the full quotation: {{quotation_link}}'],
     ['booking_confirmed', 'Booking confirmation', 'Hi {{customer_name}}, your booking {{reference}} for {{event_date}} at {{event_time}} is confirmed. Location: {{location}}. Thank you for choosing {{studio_name}}!'],
     ['payment_reminder', 'Payment reminder', 'Hi {{customer_name}}, a gentle reminder that {{balance}} is pending for booking {{reference}} ({{event_date}}). Please let me know once it is done. Thank you!'],
     ['appointment_reminder', 'Appointment reminder', 'Hi {{customer_name}}, looking forward to seeing you on {{event_date}} at {{event_time}} ({{location}}). Please arrive with clean, moisturised skin.'],

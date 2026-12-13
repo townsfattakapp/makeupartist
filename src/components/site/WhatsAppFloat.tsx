@@ -11,7 +11,7 @@ const STRIP_PX = 96;
 
 /**
  * Floating WhatsApp shortcut. Hidden on the booking flow, which has its own controls at the bottom
- * of the screen. It also steps aside while a group of main buttons (marked data-float-guard) passes
+ * of the screen, and on quotation pages, which have their own WhatsApp button. It also steps aside while a group of main buttons (marked data-float-guard) passes
  * through the bottom strip, so it never covers a call to action on a small phone.
  */
 export function WhatsAppFloat({ href }: { href: string }) {
@@ -47,7 +47,8 @@ export function WhatsAppFloat({ href }: { href: string }) {
     };
   }, [pathname]);
 
-  if (pathname.startsWith('/book')) return null;
+  // The booking flow has its own controls; a quotation page has its own WhatsApp button.
+  if (pathname.startsWith('/book') || pathname.startsWith('/quote/')) return null;
   return (
     <a
       href={href}

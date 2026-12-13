@@ -11,9 +11,18 @@ import { markConversationSeen, markReadyOpened, sendReadyViaApi, skipReady } fro
 import { skipQueuedForPhone } from '@/lib/server/whatsapp/dispatch';
 import { recordWhatsappConsent } from '@/lib/server/domain/consent';
 import { tx } from '@/lib/server/db';
+import { assertQuotationSendable, noteQuotationMessage } from '@/lib/server/domain/quotations';
+import { withoutEmptyOptional } from '@/lib/whatsapp';
 import { audit } from '@/lib/server/security';
 
-const links = { leadId: optUuid.optional(), customerId: optUuid.optional(), bookingId: optUuid.optional(), projectId: optUuid.optional() };
+const links = {
+  leadId: optUuid.optional(),
+  customerId: optUuid.optional(),
+  bookingId: optUuid.optional(),
+  projectId: optUuid.optional(),
+  // Sending from a quotation: fills its link and amounts, and records that it was sent.
+  quotationId: optUuid.optional(),
+};
 const phoneDigits = z.string().regex(/^\d{8,15}$/, 'Invalid phone number.');
 
 /** Templates rendered for a specific record, plus what the WhatsApp API can do for this client now. */
@@ -26,7 +35,7 @@ export const prepareMessagesAction = action('messages.send', z.object(links), as
     reach,
     templates: templates
       .filter((t) => t.channel === 'WHATSAPP')
-      .map((t) => ({ key: t.key, name: t.name, body: renderTemplate(t.body, ctx.vars), approved: !!t.waTemplateName })),
+      .map((t) => ({ key: t.key, name: t.name, body: renderTemplate(withoutEmptyOptional(t.body, ctx.vars, ctx.optional), ctx.vars), approved: !!t.waTemplateName })),
   };
 });
 
@@ -34,10 +43,12 @@ export const prepareMessagesAction = action('messages.send', z.object(links), as
 export const openWhatsAppAction = action(
   'messages.send',
   z.object({ ...links, to: reqStr('Phone number', 30), body: reqStr('Message', 2000), templateKey: optStr(60).optional() }),
-  async (input, user) => {
+  async ({ quotationId, ...input }, user) => {
     const url = whatsappLink(input.to, input.body);
     if (!url) throw new UserError('That phone number cannot be used for WhatsApp.');
+    if (quotationId) await assertQuotationSendable(quotationId);
     await logPreparedMessage(input, user);
+    if (quotationId) await noteQuotationMessage(quotationId, { body: input.body, templateKey: input.templateKey ?? null, via: 'WHATSAPP_LINK' }, user);
     return { url };
   },
 );
@@ -47,7 +58,10 @@ export const sendWhatsAppAction = action(
   'messages.send',
   z.object({ ...links, to: reqStr('Phone number', 30), body: optStr(4000), templateKey: optStr(60).optional() }),
   async ({ to, body, templateKey, ...l }, user) => {
-    return sendManual({ to, body: body ?? '', templateKey: templateKey ?? null, links: l }, user);
+    if (l.quotationId) await assertQuotationSendable(l.quotationId);
+    const res = await sendManual({ to, body: body ?? '', templateKey: templateKey ?? null, links: l }, user);
+    if (l.quotationId) await noteQuotationMessage(l.quotationId, { body: body ?? '', templateKey: templateKey ?? null, via: 'WHATSAPP_API' }, user);
+    return res;
   },
 );
 

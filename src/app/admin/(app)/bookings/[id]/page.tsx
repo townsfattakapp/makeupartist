@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { FileText, Mail, MapPin, Phone } from 'lucide-react';
 import { requirePageUser, userCan } from '@/lib/server/auth/guard';
 import { getBooking } from '@/lib/server/domain/bookings';
 import { getCustomer } from '@/lib/server/domain/customers';
@@ -11,6 +11,8 @@ import { listTasks } from '@/lib/server/domain/tasks';
 import { listAttachments } from '@/lib/server/domain/files';
 import { listTeam } from '@/lib/server/domain/team';
 import { getSettings } from '@/lib/server/domain/settings';
+import { quotationSummary } from '@/lib/server/domain/quotations';
+import { quotationBadge } from '@/lib/quotation';
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_TONES, CANCELLED_BY, TENTATIVE_BOOKING_STATUSES } from '@/lib/constants';
 import { formatDate, formatDateTime, formatTimeRange, money, roundMoney, todayISO } from '@/lib/format';
 import { Badge, KeyValue, LinkButton, NoAccess, PageHeader, Panel } from '@/components/admin/primitives';
@@ -46,8 +48,10 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const canEdit = userCan(user, 'bookings.edit');
   const canConfirm = userCan(user, 'bookings.confirm');
   const contract = b.projectId ? { kind: 'PROJECT' as const, id: b.projectId } : { kind: 'BOOKING' as const, id: b.id };
+  // Quotations are made on the booking, or on the project for a project session.
+  const canQuote = showMoney && userCan(user, b.projectId ? 'projects.edit' : 'bookings.edit');
 
-  const [customer, settings, activities, tasks, attachments, team, contractMoney, payments, policy] = await Promise.all([
+  const [customer, settings, activities, tasks, attachments, team, contractMoney, payments, policy, quotation] = await Promise.all([
     getCustomer(b.customerId),
     getSettings(),
     listActivities({ bookingId: b.id }),
@@ -58,7 +62,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     showMoney ? listPayments(b.projectId ? { projectId: b.projectId, includeVoided: true } : { bookingId: b.id, includeVoided: true }) : Promise.resolve([]),
     // The policies this booking was confirmed under (or today's, before confirmation).
     policiesForBooking(b.id),
+    canQuote ? quotationSummary(contract) : Promise.resolve(null),
   ]);
+  const quotationHref = b.projectId ? `/admin/projects/${b.projectId}/quotation` : `/admin/bookings/${b.id}/quotation`;
 
   const hasPayments = payments.some((p) => !p.voidedAt);
   const now = new Date().toISOString();
@@ -83,10 +89,22 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 Part of {b.projectReference}
               </Link>
             )}
+            {quotation?.latest && (
+              <Link href={quotationHref} className="hover:opacity-80">
+                <Badge tone={quotationBadge(quotation.latest, quotation.stale).tone}>
+                  {quotation.latest.number} · {quotationBadge(quotation.latest, quotation.stale).label}
+                </Badge>
+              </Link>
+            )}
           </>
         }
         actions={
           <>
+            {canQuote && b.status !== 'CANCELLED' && (
+              <LinkButton href={quotationHref}>
+                <FileText className="h-4 w-4" /> {quotation?.latest ? 'Quotation' : 'Make quotation'}
+              </LinkButton>
+            )}
             {userCan(user, 'messages.send') && <WhatsAppComposer links={{ bookingId: b.id }} defaultTemplate={b.status === 'CONFIRMED' ? 'booking_confirmed' : 'appointment_reminder'} />}
             {(canEdit || canConfirm) && (
               <BookingActions
