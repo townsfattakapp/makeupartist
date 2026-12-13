@@ -81,7 +81,7 @@ export default async function LookPage({ params }: Props) {
           </div>
           <div className="md:col-span-5 md:pt-6">
             {look.categoryName && <p className="eyebrow">{look.categoryName}</p>}
-            <h1 className="display mt-4 text-5xl text-ink md:text-6xl">{look.title}</h1>
+            <h1 className="display mt-4 text-5xl text-ink md:text-[3.25rem] lg:text-6xl">{look.title}</h1>
             {look.excerpt && <p className="mt-6 text-[1.1rem] leading-relaxed text-ink-2">{look.excerpt}</p>}
             {description.length > 0 && (
               <div className={`${ui.prose} mt-6`}>
@@ -97,7 +97,7 @@ export default async function LookPage({ params }: Props) {
                   <div>
                     <dt className={`${ui.smallCaps} text-muted`}>Service</dt>
                     <dd className="mt-1.5">
-                      <Link href={`/services/${look.serviceSlug}`} className={`${ui.link} text-ink`}>
+                      <Link href={`/services/${look.serviceSlug}`} className={`${ui.link} relative text-ink after:absolute after:inset-x-0 after:-inset-y-2.5`}>
                         {look.serviceTitle}
                       </Link>
                     </dd>

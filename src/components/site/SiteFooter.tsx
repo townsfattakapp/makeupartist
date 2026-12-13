@@ -80,7 +80,7 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
       <InkBlossom
         id="footer-blossom"
         wash={false}
-        className="pointer-events-none absolute -top-16 -right-24 hidden h-[420px] w-[420px] opacity-30 [--floral-line:var(--band-accent)] [--petal-tint:transparent] md:block"
+        className="pointer-events-none absolute -top-16 -right-24 hidden h-[420px] w-[420px] opacity-30 [--floral-line:var(--band-accent)] [--petal-tint:transparent] md:block lg:hidden"
       />
       <div className={cn(ui.container, 'relative grid gap-12 pt-16 pb-12 lg:grid-cols-12 lg:gap-10 lg:pt-20 lg:pb-16')}>
         {/* Brand */}

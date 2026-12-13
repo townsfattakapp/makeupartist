@@ -92,28 +92,28 @@ export default async function HomePage() {
       {faqs.length > 0 && <JsonLd data={faqLd(faqs)} />}
 
       {/* ── Opening ─────────────────────────────────────────────────────────────
-          Phones: the photograph first, with the name over it. From md: split screen,
+          Phones and tablets: the photograph first, with the name over it. From lg: split screen,
           the photograph running to the right edge of the window. */}
       {heroImage ? (
-        <section className="relative md:grid md:min-h-[min(calc(100svh-10.5rem),820px)] md:grid-cols-2" aria-labelledby="hero-name">
-          <div className="relative h-[64svh] max-h-[620px] min-h-[400px] overflow-hidden bg-surface-2 md:order-2 md:h-auto md:max-h-none md:min-h-0">
+        <section className="relative lg:grid lg:min-h-[min(calc(100svh-10.5rem),820px)] lg:grid-cols-2" aria-labelledby="hero-name">
+          <div className="relative h-[52svh] max-h-[560px] min-h-[300px] overflow-hidden md:h-[56svh] md:max-h-[640px] bg-surface-2 lg:order-2 lg:h-auto lg:max-h-none lg:min-h-0">
             {s.heroVideoUrl ? (
               <HeroVideo src={s.heroVideoUrl} poster={heroImage} label={`${name}: makeup work`} />
             ) : (
               <Image src={heroImage} alt={heroLook?.title ?? `Makeup by ${name}`} fill priority sizes="(min-width: 768px) 50vw, 100vw" className="hero-settle object-cover object-[50%_22%]" />
             )}
             {/* Legibility for the name on phones; a soft vignette at the seam on larger screens */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2b1519]/80 via-[#2b1519]/10 to-transparent md:bg-gradient-to-r md:from-[#2b1519]/15 md:via-transparent" aria-hidden />
-            <div className="absolute inset-x-0 bottom-0 px-5 pb-7 sm:px-8 md:hidden">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2b1519]/80 via-[#2b1519]/10 to-transparent lg:bg-gradient-to-r lg:from-[#2b1519]/15 lg:via-transparent" aria-hidden />
+            <div className="absolute inset-x-0 bottom-0 px-5 pb-7 sm:px-8 lg:hidden">
               {s.tagline && <p className="text-[0.75rem] font-medium tracking-[0.16em] text-[#fbd3db] uppercase">{s.tagline}</p>}
-              <p className="display mt-2 text-[3.1rem] leading-[0.95] text-[#fffdf9]" aria-hidden>
+              <p className="display mt-2 text-[3.1rem] leading-[0.95] text-[#fffdf9] md:text-[4.4rem]" aria-hidden>
                 {name}
               </p>
             </div>
             {heroLook && (
               <Link
                 href={`/portfolio/${heroLook.slug}`}
-                className={`${ui.glassChip} group absolute bottom-6 left-6 hidden items-center gap-3 rounded-full py-2 pr-2 pl-5 text-[0.88rem] md:inline-flex`}
+                className={`${ui.glassChip} group absolute bottom-6 left-6 hidden items-center gap-3 rounded-full py-2 pr-2 pl-5 text-[0.88rem] lg:inline-flex`}
               >
                 <span className="max-w-[16rem] truncate">{heroLook.title}</span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#b5173f]/90 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform group-hover:rotate-45">
@@ -123,23 +123,23 @@ export default async function HomePage() {
             )}
           </div>
 
-          <div className="relative flex flex-col justify-center px-5 pt-8 pb-14 sm:px-8 md:order-1 md:py-16 md:pr-14 md:pl-[max(2rem,calc((100vw-1240px)/2+2rem))] lg:pr-20">
-            <InkBlossom id="hero-blossom" stem={false} className="pointer-events-none absolute -top-14 -right-6 hidden h-[280px] w-[280px] opacity-80 md:block lg:-top-16 lg:h-[360px] lg:w-[360px]" />
+          <div className="relative flex flex-col justify-center px-5 pt-8 pb-14 sm:px-8 lg:order-1 lg:py-16 lg:pr-14 lg:pl-[max(2rem,calc((100vw-1240px)/2+2rem))] xl:pr-20">
+            <InkBlossom id="hero-blossom" stem={false} className="pointer-events-none absolute -top-14 -right-6 hidden h-[280px] w-[280px] opacity-80 lg:block xl:-top-16 xl:h-[360px] xl:w-[360px]" />
             {heroEyebrow && (
-              <p className="eyebrow animate-fade-up relative hidden items-center gap-3 md:flex">
+              <p className="eyebrow animate-fade-up relative hidden items-center gap-3 lg:flex">
                 <span className="h-px w-10 bg-accent-ink/60" aria-hidden />
                 {heroEyebrow}
               </p>
             )}
-            <h1 id="hero-name" className="display animate-fade-up sr-only relative text-ink md:not-sr-only md:mt-6 md:text-[5rem] md:leading-[0.95] lg:text-[6.4rem]">
+            <h1 id="hero-name" className="display animate-fade-up sr-only relative text-ink lg:not-sr-only lg:mt-6 lg:text-[5rem] lg:leading-[0.95] xl:text-[6.4rem]">
               {name}
             </h1>
             {/* On phones the sprig shares the row with the line, in the flow, so it never covers the buttons. */}
-            <div className="relative flex items-end gap-4 md:block">
-              {line && <p className="animate-fade-up max-w-lg text-[1.08rem] leading-relaxed text-ink-2 md:mt-8 md:text-[1.15rem]">{line}</p>}
-              <PaperSprig className="pointer-events-none ml-auto h-[6.5rem] w-auto shrink-0 md:hidden" />
+            <div className="relative flex items-end gap-4 lg:block">
+              {line && <p className="animate-fade-up max-w-lg text-[1.08rem] leading-relaxed text-ink-2 lg:mt-8 lg:text-[1.15rem]">{line}</p>}
+              <PaperSprig className="pointer-events-none ml-auto h-[4.5rem] w-auto shrink-0 lg:hidden" />
             </div>
-            <div className="animate-fade-up relative mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap md:mt-10">
+            <div data-float-guard className="animate-fade-up relative mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap lg:mt-10 [&>a]:px-4 sm:[&>a]:px-6">
               <Link href="/book" className={ui.btnPrimary}>
                 Check your date
               </Link>
@@ -227,7 +227,12 @@ export default async function HomePage() {
               )}
             </Reveal>
             <Reveal className="relative md:col-span-8 md:pl-6 lg:pl-12" delay={120}>
-              <InkBlossom id="approach-blossom" className="pointer-events-none absolute -top-24 -right-16 h-[300px] w-[300px] opacity-80 md:-top-28 md:-right-24 md:h-[420px] md:w-[420px]" />
+              {/* Above the quote, never behind it: in the flow on phones, in the section's top space from md. */}
+              <InkBlossom
+                id="approach-blossom"
+                stem={false}
+                className="pointer-events-none -mt-12 mb-1 ml-auto block h-[132px] w-[132px] opacity-75 md:absolute md:-top-[8.5rem] md:right-0 md:m-0 md:h-[150px] md:w-[150px] md:opacity-80"
+              />
               <blockquote className="display relative text-[2rem] leading-[1.18] text-ink italic md:text-[3rem]">
                 <span className="absolute -top-8 -left-1 font-display text-[5rem] leading-none text-accent/50 not-italic md:-top-12 md:-left-10 md:text-[7rem]" aria-hidden>
                   “
@@ -367,7 +372,7 @@ export default async function HomePage() {
             </div>
             <div className="md:col-span-5">
               <p className="max-w-md text-[1.02rem] leading-relaxed text-band-ink-2">A request is not a booking. Your date is yours once it is confirmed in writing.</p>
-              <Link href="/policies" className="mt-4 inline-flex items-center gap-2 text-[0.95rem] text-band-ink underline-offset-4 hover:text-band-accent hover:underline">
+              <Link href="/policies" className="mt-1.5 inline-flex items-center gap-2 py-2.5 text-[0.95rem] text-band-ink underline-offset-4 hover:text-band-accent hover:underline">
                 Booking &amp; cancellation policy <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
               </Link>
             </div>
@@ -505,7 +510,8 @@ export default async function HomePage() {
           </div>
         )}
         <Reveal className={cn('flex flex-col justify-center px-5 py-16 sm:px-8 md:py-24 md:pl-16 lg:pl-20', closingLook ? 'md:pr-[max(2rem,calc((100vw-1240px)/2+2rem))]' : `${ui.container} md:col-span-2`)}>
-          <PaperBouquet className="pointer-events-none absolute right-3 bottom-0 h-40 w-auto sm:right-8 md:right-[max(0.75rem,calc((100vw-1240px)/2))] md:h-48 lg:h-56" />
+          {/* Below the buttons on phones; beside them from xl. In between, the column is too narrow for both. */}
+          <PaperBouquet className="pointer-events-none absolute right-3 bottom-0 h-40 w-auto sm:right-8 md:hidden xl:right-[max(0.75rem,calc((100vw-1240px)/2))] xl:block xl:h-52" />
           <p className="eyebrow relative">Bookings</p>
           <h2 id="closing-heading" className="display relative mt-4 text-[2.7rem] leading-[1.02] text-ink md:text-[3.6rem]">
             Planning a wedding or an event?
@@ -513,7 +519,7 @@ export default async function HomePage() {
           <p className="relative mt-5 max-w-md text-[1.05rem] leading-relaxed text-ink-2">
             Check your date online and tell us about the events, the venue and where you will be getting ready.
           </p>
-          <div className="relative mt-9 mb-28 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap md:mb-0">
+          <div data-float-guard className="relative mt-9 mb-28 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap md:mb-0">
             <Link href="/book" className={ui.btnPrimary}>
               Check your date
             </Link>
@@ -557,7 +563,7 @@ function WorkTile({ look, large }: { look: Look; large: boolean }) {
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2b1519]/75 via-[#2b1519]/5 to-transparent transition-opacity duration-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100" aria-hidden />
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 transition-all duration-500 md:translate-y-2 md:p-5 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-visible:translate-y-0 md:group-focus-visible:opacity-100">
         <div className="min-w-0">
-          {look.categoryName && <p className="text-[0.72rem] font-medium tracking-[0.14em] text-[#fbd3db] uppercase">{look.categoryName}</p>}
+          {look.categoryName && <p className="text-[0.75rem] font-medium tracking-[0.14em] text-[#fbd3db] uppercase">{look.categoryName}</p>}
           <p className={cn('display mt-1 leading-tight text-[#fffdf9]', large ? 'text-[1.5rem] md:text-[2rem]' : 'text-[1.3rem]')}>{look.title}</p>
         </div>
         <span className={`${ui.glassChip} flex h-9 w-9 shrink-0 items-center justify-center rounded-full`} aria-hidden>

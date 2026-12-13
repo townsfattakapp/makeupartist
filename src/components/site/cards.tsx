@@ -51,14 +51,19 @@ export function ServiceCard({ service, sizes }: { service: Service; sizes: strin
 /** Page opening used on inner pages: eyebrow, large display title, optional lede. */
 export function PageIntro({ eyebrow, title, lede, children }: { eyebrow?: string; title: string; lede?: string; children?: React.ReactNode }) {
   return (
-    <section className={`${ui.container} relative pt-14 pb-10 md:pt-24 md:pb-16`}>
+    <section className={`${ui.container} relative pt-14 pb-10 sm:pt-20 md:pt-24 md:pb-16`}>
+      {/* The flower sits in the top-right corner. On phones it stays above the heading; from md
+          the text keeps a clear column beside it, so it never sits behind words. */}
       <InkBlossom
         id="intro-blossom"
-        className="pointer-events-none absolute -top-4 right-0 h-40 w-40 opacity-60 sm:h-56 sm:w-56 md:-top-6 md:h-[340px] md:w-[340px] md:opacity-75"
+        stem={false}
+        className="pointer-events-none absolute -top-2 right-1 h-28 w-28 opacity-70 sm:-top-4 sm:h-36 sm:w-36 md:right-0 md:h-[240px] md:w-[240px] md:opacity-80 lg:h-[300px] lg:w-[300px]"
       />
-      {eyebrow && <p className="eyebrow animate-fade-up relative">{eyebrow}</p>}
-      <h1 className="display animate-fade-up relative mt-4 max-w-4xl text-[2.8rem] text-ink sm:text-6xl md:text-7xl">{title}</h1>
-      {lede && <p className="animate-fade-up relative mt-6 max-w-2xl text-[1.05rem] leading-relaxed text-ink-2 md:text-[1.15rem]">{lede}</p>}
+      <div className="relative md:pr-[220px] lg:pr-[280px]">
+        {eyebrow && <p className="eyebrow animate-fade-up">{eyebrow}</p>}
+        <h1 className="display animate-fade-up mt-4 max-w-4xl text-[2.8rem] text-ink sm:text-6xl lg:text-7xl">{title}</h1>
+        {lede && <p className="animate-fade-up mt-6 max-w-2xl text-[1.05rem] leading-relaxed text-ink-2 md:text-[1.15rem]">{lede}</p>}
+      </div>
       {children && <div className="relative">{children}</div>}
     </section>
   );
@@ -67,12 +72,12 @@ export function PageIntro({ eyebrow, title, lede, children }: { eyebrow?: string
 export function Breadcrumbs({ items }: { items: { name: string; href?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb" className="text-[0.875rem] text-muted">
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {items.map((it, i) => (
-          <li key={it.name + i} className="flex items-center gap-2">
+          <li key={it.name + i} className="flex items-baseline gap-2">
             {i > 0 && <span aria-hidden>/</span>}
             {it.href ? (
-              <Link href={it.href} className={`${ui.link} hover:text-ink`}>
+              <Link href={it.href} className={`${ui.link} relative after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-ink`}>
                 {it.name}
               </Link>
             ) : (
@@ -96,7 +101,7 @@ export function BookingBand({ title, text, href = '/book' }: { title: string; te
           <h2 className="display text-4xl text-ink md:text-5xl">{title}</h2>
           {text && <p className="mt-4 text-[1.02rem] leading-relaxed text-ink-2">{text}</p>}
         </div>
-        <Link href={href} className={`${ui.btnPrimary}`}>
+        <Link href={href} data-float-guard className={ui.btnPrimary}>
           Check your date
         </Link>
       </div>

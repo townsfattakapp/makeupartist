@@ -26,10 +26,10 @@ export function LegalPage({
         </header>
         <nav aria-label="On this page" className="md:sticky md:top-28 md:col-span-3 md:self-start">
           <h2 className={`${ui.smallCaps} text-muted`}>On this page</h2>
-          <ol className="mt-4 space-y-2 text-[0.9rem]">
+          <ol className="mt-2 text-[0.9rem]">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="text-ink-2 hover:text-ink hover:underline hover:underline-offset-4">
+                <a href={`#${s.id}`} className="block py-2 text-ink-2 hover:text-ink hover:underline hover:underline-offset-4">
                   {s.title}
                 </a>
               </li>

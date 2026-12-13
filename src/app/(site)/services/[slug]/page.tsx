@@ -77,7 +77,7 @@ export default async function ServicePage({ params }: Props) {
         </div>
         <div className={cn('md:pt-6', images.length ? 'md:col-span-6' : 'md:col-span-8')}>
           <p className="eyebrow">{svc.category}</p>
-          <h1 className="display mt-4 text-5xl text-ink md:text-6xl">{svc.title}</h1>
+          <h1 className="display mt-4 text-5xl text-ink md:text-[3.25rem] lg:text-6xl">{svc.title}</h1>
           <p className="mt-6 text-[1.1rem] leading-relaxed text-ink-2">{svc.shortDescription}</p>
 
           <dl className="mt-8 grid grid-cols-2 gap-6 border-y border-line-strong py-5">
@@ -101,7 +101,7 @@ export default async function ServicePage({ params }: Props) {
             </p>
           )}
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div data-float-guard className="mt-8 grid gap-3 sm:flex sm:flex-wrap md:grid lg:flex">
             <Link href={bookHref} className={ui.btnPrimary}>
               Check your date
             </Link>

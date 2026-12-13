@@ -44,7 +44,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
 
       <section className={`${ui.container} pb-20 md:pb-28`} aria-label="Looks">
         {usedCats.length > 1 && (
-          <nav aria-label="Filter by category" className="mb-12 flex flex-wrap gap-2">
+          <nav aria-label="Filter by category" className="-mx-5 mb-10 flex gap-2 overflow-x-auto px-5 py-2 [scrollbar-width:none] sm:mx-0 sm:mb-12 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
             {[{ name: 'All', slug: null as string | null }, ...usedCats.map((c) => ({ name: c.name, slug: c.slug as string | null }))].map((c) => {
               const current = (active?.slug ?? null) === c.slug;
               return (
@@ -54,7 +54,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
                   aria-current={current ? 'page' : undefined}
                   scroll={false}
                   className={cn(
-                    'glass-btn rounded-full px-4 py-1.5 text-[0.86rem]',
+                    'glass-btn inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[0.88rem] whitespace-nowrap',
                     ui.glassMotion,
                     current ? 'glass-btn-tint' : 'glass-btn-clear text-ink-2 hover:text-ink',
                   )}

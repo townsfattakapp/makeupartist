@@ -13,13 +13,13 @@ export function SiteHeader({ studioName, tagline, academy = false }: { studioNam
           <Frangipani id="brand-mark" className="h-6 w-6 shrink-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-[72deg] md:h-7 md:w-7" />
           <span className="flex flex-col">
             <span className="display text-[1.45rem] text-ink md:text-[1.6rem]">{studioName}</span>
-            {tagline && <span className="mt-1 hidden text-[0.7rem] tracking-[0.16em] whitespace-nowrap text-muted uppercase lg:block">{tagline}</span>}
+            {tagline && <span className="mt-1 hidden text-[0.75rem] tracking-[0.14em] whitespace-nowrap text-muted uppercase xl:block">{tagline}</span>}
           </span>
         </Link>
-        <div className="flex items-center gap-2 md:gap-5 lg:gap-7">
+        <div className="flex items-center gap-2 lg:gap-5 xl:gap-7">
           <DesktopNav academy={academy} />
-          <SiteThemeToggle className="-mr-1 md:mr-0" />
-          <Link href="/book" className={cn(ui.btnPrimary, 'hidden h-11 px-5 md:inline-flex')}>
+          <SiteThemeToggle className="-mr-1 lg:mr-0" />
+          <Link href="/book" className={cn(ui.btnPrimary, 'hidden h-11 px-5 lg:inline-flex')}>
             Check your date
           </Link>
           <MobileMenu studioName={studioName} tagline={tagline} academy={academy} />

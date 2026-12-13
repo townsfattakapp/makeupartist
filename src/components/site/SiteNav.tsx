@@ -26,7 +26,7 @@ function isActive(pathname: string, href: string) {
 export function DesktopNav({ academy = false }: { academy?: boolean }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="hidden items-center gap-6 md:flex lg:gap-8">
+    <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-8">
       {navItems(academy).map((n) => (
         <Link
           key={n.href}
@@ -93,7 +93,7 @@ export function MobileMenu({
         ref={toggleRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="-mr-2 flex h-11 w-11 items-center justify-center text-ink md:hidden"
+        className="-mr-2 flex h-11 w-11 items-center justify-center text-ink lg:hidden"
         aria-label="Open menu"
         aria-expanded={open}
         aria-controls="site-mobile-menu"
@@ -109,7 +109,7 @@ export function MobileMenu({
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="fixed inset-0 z-[80] flex flex-col bg-bg md:hidden"
+            className="fixed inset-0 z-[80] flex flex-col bg-bg lg:hidden"
           >
             <div
               className={`${ui.container} flex h-16 items-center justify-between`}

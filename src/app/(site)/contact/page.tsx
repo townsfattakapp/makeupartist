@@ -1,3 +1,4 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
@@ -67,7 +68,7 @@ export default async function ContactPage() {
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line-strong text-ink group-hover:border-ink">{m.icon}</span>
                   <span className="min-w-0 flex-1">
                     <span className={`${ui.smallCaps} block text-muted`}>{m.label}</span>
-                    <span className="mt-1 block truncate text-[1.15rem] tracking-[-0.01em] text-ink md:text-[1.45rem]">{m.value}</span>
+                    <span className="mt-1 block text-[1.15rem] [overflow-wrap:anywhere] tracking-[-0.01em] text-ink md:text-[1.45rem]">{softBreaks(m.value)}</span>
                   </span>
                   <ArrowUpRight className="h-5 w-5 shrink-0 text-muted group-hover:text-ink" strokeWidth={1.25} aria-hidden />
                   {m.external && <span className="sr-only">(opens in a new tab)</span>}
@@ -125,4 +126,14 @@ export default async function ContactPage() {
       )}
     </>
   );
+}
+
+/** Lets a long handle or address wrap after its underscores and dots instead of mid-word. */
+function softBreaks(value: string) {
+  return value.split(/(?<=[_.])/).map((part, i) => (
+    <React.Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </React.Fragment>
+  ));
 }
