@@ -9,14 +9,14 @@ import { JsonLd } from '@/components/site/JsonLd';
 import { breadcrumbLd, serviceLd } from '@/components/site/structured-data';
 import { durationLabel, priceLabel } from '@/components/site/lib';
 import { overtimeSummary } from '@/components/site/policy-text';
-import { policiesOf } from '@/lib/policies';
+import { publicPolicies } from '@/lib/public-prices';
 import * as ui from '@/components/site/styles';
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   const services = await getPublicServices();
   const description = services.length
-    ? `${services.map((x) => x.title).slice(0, 6).join(', ')} and more by ${s.artistName || s.studioName}. Prices, what is included and how to book.`
+    ? `${services.map((x) => x.title).slice(0, 6).join(', ')} and more by ${s.artistName || s.studioName}. ${s.showPrices ? 'Prices, what' : 'What'} is included and how to book.`
     : `Makeup services by ${s.artistName || s.studioName}.`;
   return {
     title: 'Services',
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ServicesPage() {
   const [s, services] = await Promise.all([getSettings(), getPublicServices()]);
-  const overtime = overtimeSummary(policiesOf(s));
+  const overtime = overtimeSummary(publicPolicies(s));
 
   return (
     <>
@@ -79,7 +79,9 @@ export default async function ServicesPage() {
             })}
           </ol>
           <p className="mt-8 max-w-2xl text-[0.88rem] leading-relaxed text-muted">
-            Prices are a starting point. Your written quotation confirms the final amount for the looks, people and travel involved.
+            {s.showPrices
+              ? 'Prices are a starting point. Your written quotation confirms the final amount for the looks, people and travel involved.'
+              : 'Prices are on request. Tell us about your day and we will send you a written quotation for the looks, people and travel involved.'}
             {overtime && <> {overtime}</>}{' '}
             <Link href="/policies" className="text-accent-ink underline underline-offset-4">
               Booking &amp; cancellation policy

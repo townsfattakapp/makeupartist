@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSettings } from '@/lib/server/domain/settings';
-import { policiesOf } from '@/lib/policies';
+import { publicPolicies } from '@/lib/public-prices';
 import { formatDate } from '@/lib/format';
 import { LegalPage } from '@/components/site/LegalPage';
 import { NO_SHOW_TEXT, STUDIO_CANCELS_TEXT, advanceText, earlyStartText, overtimeSummary } from '@/components/site/policy-text';
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TermsPage() {
   const s = await getSettings();
-  const p = policiesOf(s);
+  const p = publicPolicies(s);
   const studio = s.studioName;
   const who = s.legalName && s.legalName !== studio ? `${s.legalName}, trading as ${studio}` : studio;
   const updated = formatDate(s.policiesUpdatedOn && s.policiesUpdatedOn > TEXT_UPDATED ? s.policiesUpdatedOn : TEXT_UPDATED, 'long');
@@ -80,8 +80,8 @@ export default async function TermsPage() {
           body: (
             <>
               <p>
-                Prices on this website are a starting point. The final amount depends on the looks, the number of people, timings and location, and is
-                stated in your quotation.
+                {s.showPrices ? 'Prices on this website are a starting point.' : 'Prices are given on request.'} The final amount depends on the looks, the number of
+                people, timings and location, and is stated in your quotation.
               </p>
               <p>
                 Each service includes a set amount of artist time. {extras.length ? extras.join(' ') : 'Extra time and very early starts are charged as agreed in your quotation.'}{' '}

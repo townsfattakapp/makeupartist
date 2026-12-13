@@ -80,7 +80,12 @@ export function earlyStartText(p: StudioPolicies): string | null {
 
 export function rescheduleTexts(p: StudioPolicies): string[] {
   const out = ['If your date changes, tell us as soon as you can. A new date depends on our availability, and the payments you have made move to the new date.'];
-  if (p.rescheduleFee === null) out.push('Any charge for changing your date is agreed in your quotation.');
+  if (p.rescheduleFee === null)
+    out.push(
+      p.rescheduleFreeUntilDays !== null
+        ? `Changing your date is free if you tell us at least ${plural(p.rescheduleFreeUntilDays, 'day')} before the event. After that, any charge is agreed in your quotation.`
+        : 'Any charge for changing your date is agreed in your quotation.',
+    );
   else if (p.rescheduleFee === 0) out.push('There is no charge for changing your date.');
   else if (p.rescheduleFreeUntilDays !== null)
     out.push(`Changing your date is free if you tell us at least ${plural(p.rescheduleFreeUntilDays, 'day')} before the event. After that, there is a date-change fee of ${money(p.rescheduleFee)}.`);

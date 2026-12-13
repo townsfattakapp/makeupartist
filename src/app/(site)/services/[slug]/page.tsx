@@ -13,7 +13,7 @@ import { WhatsAppIcon } from '@/components/site/icons';
 import { breadcrumbLd, serviceLd } from '@/components/site/structured-data';
 import { absoluteUrl, durationLabel, packagePrice, paragraphs, priceLabel } from '@/components/site/lib';
 import { overtimeSummary } from '@/components/site/policy-text';
-import { policiesOf } from '@/lib/policies';
+import { publicPolicies } from '@/lib/public-prices';
 import * as ui from '@/components/site/styles';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -46,7 +46,7 @@ export default async function ServicePage({ params }: Props) {
     alt: i === 0 ? svc.title : `${svc.title}, photo ${i + 1}`,
   }));
   const duration = durationLabel(svc.durationMinutes);
-  const overtime = overtimeSummary(policiesOf(s));
+  const overtime = overtimeSummary(publicPolicies(s));
   const relatedLooks = looks.filter((l) => l.serviceId === svc.id).slice(0, 3);
   const others = all.filter((x) => x.id !== svc.id && (x.isFeatured || x.category === svc.category)).slice(0, 3);
   const wa = whatsappLink(s.whatsapp, `Hello! I have a question about ${svc.title}.`);

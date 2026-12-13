@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!academy.enabled) return { title: 'Not found', robots: { index: false } };
   const who = s.artistName || s.studioName;
   const description = courses.length
-    ? `${courses.map((c) => c.title).slice(0, 4).join(', ')}: makeup courses by ${who}. Batches, fees and how to apply.`
+    ? `${courses.map((c) => c.title).slice(0, 4).join(', ')}: makeup courses by ${who}. ${s.showPrices ? 'Batches, fees' : 'Batches'} and how to apply.`
     : `Makeup courses by ${who}. Register your interest and hear first when batches open.`;
   return {
     title: 'Makeup academy',

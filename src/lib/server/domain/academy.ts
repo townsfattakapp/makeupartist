@@ -32,7 +32,8 @@ import {
   type NoteType,
   type SchedulePreference,
 } from '@/lib/academy';
-import { nextReference } from './settings';
+import { loadSettings, nextReference } from './settings';
+import { withoutCourseFees } from '@/lib/public-prices';
 import { findOrCreateCustomer } from './customers';
 import { notifyStaff } from './notifications';
 import { addActivity } from './activities';
@@ -486,6 +487,12 @@ export interface PublicCourse {
 
 /** Published courses with their open batches that have not started yet. */
 export async function getPublicCourses(db?: Queryable): Promise<PublicCourse[]> {
+  const [list, settings] = await Promise.all([publishedCourses(db), loadSettings(db)]);
+  // With prices hidden on the website, fees are "on request" there too.
+  return settings.showPrices ? list : list.map(withoutCourseFees);
+}
+
+async function publishedCourses(db?: Queryable): Promise<PublicCourse[]> {
   const courses = await many(`SELECT * FROM academy_courses WHERE deleted_at IS NULL AND is_published ORDER BY display_order, title`, [], db);
   if (!courses.length) return [];
   const batches = await many(

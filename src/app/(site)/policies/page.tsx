@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSettings } from '@/lib/server/domain/settings';
-import { policiesOf } from '@/lib/policies';
+import { publicPolicies } from '@/lib/public-prices';
 import { formatDate } from '@/lib/format';
 import { LegalPage } from '@/components/site/LegalPage';
 import { listSentence, paragraphs } from '@/components/site/lib';
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PoliciesPage() {
   const s = await getSettings();
-  const p = policiesOf(s);
+  const p = publicPolicies(s);
   const studio = s.studioName;
   const updated = formatDate(s.policiesUpdatedOn ?? s.updatedAt.slice(0, 10), 'long');
   const rows = cancellationRows(p);

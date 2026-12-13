@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { EVENT_TYPES } from '@/lib/constants';
 import { getPublicServices } from '@/lib/server/domain/content';
 import { getSettings } from '@/lib/server/domain/settings';
-import { policiesOf } from '@/lib/policies';
+import { publicPolicies } from '@/lib/public-prices';
 import { bookingFormNotes } from '@/components/site/policy-text';
 import { BookingFlow } from '@/components/site/booking/BookingFlow';
 import { type BookingConfig, type CatalogService } from '@/components/site/booking/shared';
@@ -43,7 +43,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     studioArea: settings.address ? [settings.address, settings.city].filter(Boolean).join(', ') : null,
     whatsapp: settings.whatsapp || null,
     eventTypes: EVENT_TYPES,
-    policyNotes: bookingFormNotes(policiesOf(settings)),
+    policyNotes: bookingFormNotes(publicPolicies(settings)),
   };
 
   // Deep links from service pages: /book?service=<slug>&package=<id>

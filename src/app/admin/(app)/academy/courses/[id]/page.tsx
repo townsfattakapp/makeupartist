@@ -5,6 +5,7 @@ import { getCourse, listBatches } from '@/lib/server/domain/academy';
 import { Badge, LinkButton, NoAccess, PageHeader, Panel } from '@/components/admin/primitives';
 import { BATCH_STATUSES, BATCH_STATUS_TONES, batchScheduleLabel } from '@/lib/academy';
 import { CourseForm } from '../CourseForm';
+import { loadSettings } from '@/lib/server/domain/settings';
 import { ArchiveCourseButton } from './ArchiveCourseButton';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -74,7 +75,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       </Panel>
 
       {canEdit ? (
-        <CourseForm courseId={course.id} initial={{ ...course, fee: showMoney ? course.fee : null }} showMoney={showMoney} />
+        <CourseForm courseId={course.id} initial={{ ...course, fee: showMoney ? course.fee : null }} showMoney={showMoney} pricesHidden={!(await loadSettings()).showPrices} />
       ) : (
         <Panel title="About the course">
           <p className="text-sm whitespace-pre-line text-ink-2">{course.summary}</p>

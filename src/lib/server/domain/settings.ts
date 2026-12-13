@@ -67,6 +67,8 @@ export interface StudioSettings {
   policyNotes: string | null;
   policiesVersion: number;
   policiesUpdatedOn: string | null;
+  /** Whether the public website shows prices. Off: everything says "on request". */
+  showPrices: boolean;
   updatedAt: string;
 }
 
@@ -134,6 +136,7 @@ function map(r: any): StudioSettings {
     policyNotes: r.policy_notes ?? null,
     policiesVersion: r.policies_version ?? 1,
     policiesUpdatedOn: r.policies_updated_on ?? null,
+    showPrices: !!r.show_prices,
     updatedAt: new Date(r.updated_at).toISOString(),
   };
 }
@@ -166,7 +169,7 @@ const COLUMN: Partial<Record<keyof StudioSettings, string>> = {
   rescheduleFreeUntilDays: 'reschedule_free_until_days', rescheduleFee: 'reschedule_fee',
   rescheduleMaxCount: 'reschedule_max_count', rescheduleWindowMonths: 'reschedule_window_months',
   balanceDueDaysBefore: 'balance_due_days_before', quoteValidityDays: 'quote_validity_days', holdDays: 'hold_days',
-  travelPolicy: 'travel_policy', trialPolicy: 'trial_policy', policyNotes: 'policy_notes',
+  travelPolicy: 'travel_policy', trialPolicy: 'trial_policy', policyNotes: 'policy_notes', showPrices: 'show_prices',
   // cancellationTiers, policiesVersion and policiesUpdatedOn are written only by updatePolicies().
 };
 

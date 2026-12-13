@@ -6,6 +6,8 @@ import { audit } from '../security';
 import type { SessionUser } from '../auth/session';
 import type { PriceType } from '@/lib/constants';
 import { slugify } from '@/lib/format';
+import { withoutServicePrices } from '@/lib/public-prices';
+import { getSettings } from './settings';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -115,7 +117,11 @@ export async function listServices(opts: { includeInactive?: boolean } = {}): Pr
   });
 }
 
-export const getPublicServices = cache(() => listServices());
+/** Services as the website shows them: without any amounts when the studio hides its prices. */
+export const getPublicServices = cache(async () => {
+  const [services, settings] = await Promise.all([listServices(), getSettings()]);
+  return settings.showPrices ? services : services.map(withoutServicePrices);
+});
 
 /** Admin lookup: includes inactive services and packages, excludes archived services. */
 export async function getServiceForEdit(id: string): Promise<Service | null> {

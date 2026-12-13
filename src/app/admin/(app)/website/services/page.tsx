@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { listAddons, listServices } from '@/lib/server/domain/content';
+import { loadSettings } from '@/lib/server/domain/settings';
 import { money } from '@/lib/format';
 import { Badge, EmptyState, LinkButton, MobileList, Panel, Table, Td, Th } from '@/components/admin/primitives';
 import { contentEditor } from '../guard';
 import { SectionHeader } from '../SectionHeader';
 import { MoveButtons } from '../MoveButtons';
 import { AddonsPanel } from './AddonsPanel';
+import { PricesSwitch } from './PricesSwitch';
 
 export const metadata = { title: 'Services · Website' };
 
@@ -17,7 +19,8 @@ function priceLabel(s: { priceType: string; priceFrom: number | null }) {
 
 export default async function ServicesAdminPage() {
   if (!(await contentEditor())) return null;
-  const [services, addons] = await Promise.all([listServices({ includeInactive: true }), listAddons()]);
+  // Uncached settings read: the switch must show what is stored right now.
+  const [services, addons, settings] = await Promise.all([listServices({ includeInactive: true }), listAddons(), loadSettings()]);
 
   return (
     <>
@@ -31,6 +34,8 @@ export default async function ServicesAdminPage() {
         }
       />
 
+      <PricesSwitch showPrices={settings.showPrices} />
+
       {services.length === 0 ? (
         <EmptyState title="No services yet" description="Add the services you offer so clients can choose them when booking." action={<LinkButton href="/admin/website/services/new" variant="primary">Add a service</LinkButton>} />
       ) : (
@@ -43,7 +48,7 @@ export default async function ServicesAdminPage() {
                   <Th>Service</Th>
                   <Th>Category</Th>
                   <Th>Packages</Th>
-                  <Th align="right">Price shown</Th>
+                  <Th align="right">{settings.showPrices ? 'Price shown' : 'Price'}</Th>
                   <Th>Status</Th>
                 </tr>
               </thead>

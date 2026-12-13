@@ -54,6 +54,17 @@ const optHttps = (label: string) =>
   );
 
 // ---------------------------------------------------------------------------
+// Prices on the website (one switch for services, packages, add-ons, courses and policy charges)
+// ---------------------------------------------------------------------------
+
+export const setShowPricesAction = action(PERMISSION, z.object({ showPrices: bool }), async ({ showPrices }, user) => {
+  await updateSettings({ showPrices });
+  await audit(user, 'update', 'settings', null, showPrices ? 'Prices shown on the website' : 'Prices hidden on the website (on request)');
+  refreshSite();
+  return null;
+});
+
+// ---------------------------------------------------------------------------
 // Studio profile (public-facing identity and contact details)
 // ---------------------------------------------------------------------------
 

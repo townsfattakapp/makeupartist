@@ -24,7 +24,17 @@ export interface CourseFormInitial {
   displayOrder?: number | null;
 }
 
-export function CourseForm({ courseId, initial, showMoney }: { courseId?: string; initial: CourseFormInitial; showMoney: boolean }) {
+export function CourseForm({
+  courseId,
+  initial,
+  showMoney,
+  pricesHidden = false,
+}: {
+  courseId?: string;
+  initial: CourseFormInitial;
+  showMoney: boolean;
+  pricesHidden?: boolean;
+}) {
   const router = useRouter();
   const [imageUrl, setImageUrl] = React.useState<string | null>(initial.imageUrl ?? null);
   const save = useAction(saveCourseAction, {
@@ -57,7 +67,7 @@ export function CourseForm({ courseId, initial, showMoney }: { courseId?: string
             <Input name="durationText" defaultValue={initial.durationText ?? ''} maxLength={120} />
           </Field>
           {showMoney ? (
-            <Field label="Fee" name="fee" hint="Leave blank to show “Fee on request”." error={fe.fee}>
+            <Field label="Fee" name="fee" hint={pricesHidden ? 'Prices are hidden on the website (Website → Services), so it shows “Fee on request”.' : 'Leave blank to show “Fee on request”.'} error={fe.fee}>
               <MoneyInput name="fee" defaultValue={initial.fee ?? ''} invalid={!!fe.fee} />
             </Field>
           ) : (

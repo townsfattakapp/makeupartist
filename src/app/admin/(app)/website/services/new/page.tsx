@@ -1,6 +1,7 @@
 import { contentEditor } from '../../guard';
 import { SectionHeader } from '../../SectionHeader';
 import { ServiceForm } from '../ServiceForm';
+import { loadSettings } from '@/lib/server/domain/settings';
 
 export const metadata = { title: 'New service · Website' };
 
@@ -10,6 +11,7 @@ export default async function NewServicePage() {
     <>
       <SectionHeader title="New service" back={{ href: '/admin/website/services', label: 'Services' }} />
       <ServiceForm
+        pricesHidden={!(await loadSettings()).showPrices}
         initial={{
           id: null,
           title: '',

@@ -5,6 +5,7 @@ import { LinkButton } from '@/components/admin/primitives';
 import { contentEditor } from '../../guard';
 import { SectionHeader } from '../../SectionHeader';
 import { ServiceForm } from '../ServiceForm';
+import { loadSettings } from '@/lib/server/domain/settings';
 import { packageDrafts } from '../package-drafts';
 
 export const metadata = { title: 'Edit service · Website' };
@@ -29,6 +30,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
         }
       />
       <ServiceForm
+        pricesHidden={!(await loadSettings()).showPrices}
         key={s.id}
         initial={{
           id: s.id,

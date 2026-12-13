@@ -37,7 +37,7 @@ export interface ServiceFormInitial {
 let seq = 0;
 const newKey = () => `new-${++seq}`;
 
-export function ServiceForm({ initial }: { initial: ServiceFormInitial }) {
+export function ServiceForm({ initial, pricesHidden = false }: { initial: ServiceFormInitial; pricesHidden?: boolean }) {
   const router = useRouter();
   const [priceType, setPriceType] = React.useState<PriceType>(initial.priceType);
   const [imageUrl, setImageUrl] = React.useState(initial.imageUrl);
@@ -116,7 +116,14 @@ export function ServiceForm({ initial }: { initial: ServiceFormInitial }) {
         </div>
       </Panel>
 
-      <Panel title="Price" description="Prices are indicative; you confirm the final quote with each client.">
+      <Panel
+        title="Price"
+        description={
+          pricesHidden
+            ? 'Prices are hidden on the website, which says “Price on request” (change this under Website → Services). What you set here is for your own use.'
+            : 'Prices are indicative; you confirm the final quote with each client.'
+        }
+      >
         <div className="space-y-4">
           <Segmented<PriceType>
             value={priceType}
@@ -124,11 +131,11 @@ export function ServiceForm({ initial }: { initial: ServiceFormInitial }) {
             options={(Object.keys(PRICE_TYPE_LABELS) as PriceType[]).map((k) => ({ value: k, label: PRICE_TYPE_LABELS[k] }))}
           />
           {priceType !== 'ON_REQUEST' && (
-            <Field label={priceType === 'FIXED' ? 'Price' : 'Starting price'} name="priceFrom" error={fe.priceFrom} hint={cheapest !== null ? `Packages are priced, so the site shows “from ${money(cheapest)}”.` : undefined} className="max-w-xs">
+            <Field label={priceType === 'FIXED' ? 'Price' : 'Starting price'} name="priceFrom" error={fe.priceFrom} hint={cheapest !== null && !pricesHidden ? `Packages are priced, so the site shows “from ${money(cheapest)}”.` : undefined} className="max-w-xs">
               <MoneyInput name="priceFrom" defaultValue={initial.priceFrom ?? ''} />
             </Field>
           )}
-          {priceType === 'ON_REQUEST' && <p className="text-sm text-muted">The site shows “Price on request” and invites the visitor to enquire.</p>}
+          {priceType === 'ON_REQUEST' && !pricesHidden && <p className="text-sm text-muted">The site shows “Price on request” and invites the visitor to enquire.</p>}
         </div>
       </Panel>
 
