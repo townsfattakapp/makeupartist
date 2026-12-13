@@ -49,6 +49,8 @@ export function Dialog({
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     const t = setTimeout(() => {
+      // Someone already clicked or tabbed into the dialog: moving focus now would send what they type elsewhere.
+      if (panelRef.current?.contains(document.activeElement)) return;
       const first = panelRef.current?.querySelector<HTMLElement>('input:not([type=hidden]),select,textarea,button[data-autofocus]');
       (first ?? panelRef.current)?.focus();
     }, 20);

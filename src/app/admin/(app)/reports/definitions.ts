@@ -79,14 +79,18 @@ export async function buildReport(key: ReportKey, p: Period): Promise<ReportTabl
         cashByMethod(p.from, p.to),
         financeSummary(p.from, p.to),
       ]);
-      const periodRows = series.map((r) => ({ period: r.label, start: r.start, cash: r.cashIn, expenses: r.expenses, net: r.net, booked: r.booked }));
+      // Only the days (weeks, months) where something happened: a month of ₹0 rows hides the few
+      // that matter. The chart above still draws every period, and the totals come from SQL.
+      const periodRows = series
+        .filter((r) => r.cashIn !== 0 || r.expenses !== 0 || r.booked !== 0)
+        .map((r) => ({ period: r.label, start: r.start, cash: r.cashIn, expenses: r.expenses, net: r.net, booked: r.booked }));
       const sourceRows = bySource.map((r) => ({ source: r.label, payments: r.count, cash: r.amount }));
       const methodRows = byMethod.map((r) => ({ method: PAYMENT_METHODS[r.key as PaymentMethod] ?? r.key, payments: r.count, cash: r.amount }));
       return [
         {
           id: 'by-period',
           title: 'Cash received over time',
-          description: 'Cash on the day received, net of refunds. Booked value on the event date, shown for comparison only.',
+          description: 'Cash on the day received, net of refunds. Booked value on the event date, shown for comparison only. Periods with nothing recorded are left out.',
           columns: [
             { key: 'period', label: 'Period', type: 'text' },
             { key: 'start', label: 'Starts', type: 'date' },

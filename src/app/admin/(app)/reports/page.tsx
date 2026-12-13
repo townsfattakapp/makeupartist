@@ -30,7 +30,17 @@ function show(v: Cell | undefined, c: Column) {
   }
 }
 
-function ReportTableView({ table, exportHref, linkFor }: { table: ReportTable; exportHref: string; linkFor?: (row: Record<string, Cell>) => string | null }) {
+function ReportTableView({
+  table,
+  exportHref,
+  linkFor,
+  emptyText = 'Nothing recorded in this period.',
+}: {
+  table: ReportTable;
+  exportHref: string;
+  linkFor?: (row: Record<string, Cell>) => string | null;
+  emptyText?: string;
+}) {
   const right = (c: Column) => c.type !== 'text' && c.type !== 'date';
   return (
     <Panel
@@ -44,7 +54,7 @@ function ReportTableView({ table, exportHref, linkFor }: { table: ReportTable; e
       bodyClassName="p-0 sm:p-0"
     >
       {table.rows.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted sm:px-5">Nothing recorded in this period.</p>
+        <p className="px-4 py-6 text-sm text-muted sm:px-5">{emptyText}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
@@ -144,14 +154,40 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
                 </section>
               );
             })()}
-            <Panel>
-              <ColumnChart title="Cash received and expenses" description={period.label} data={series} series={[SERIES.cash, SERIES.expenses]} />
-            </Panel>
-            <ReportTableView table={byId('by-period')!} exportHref={exportHref('by-period')} />
-            <div className="grid gap-5 xl:grid-cols-2">
-              <ReportTableView table={byId('by-service')!} exportHref={exportHref('by-service')} />
-              <ReportTableView table={byId('by-method')!} exportHref={exportHref('by-method')} />
-            </div>
+            {['by-period', 'by-service', 'by-method'].every((id) => byId(id)!.rows.length === 0) ? (
+              // Nothing at all in the period: one clear message, not a chart, a table of ₹0 days and two empty tables.
+              <EmptyState
+                title={`Nothing recorded for ${period.label}`}
+                description="Payments, refunds and expenses show here as they are recorded, along with the value of confirmed events in the period."
+                action={
+                  (userCan(user, 'payments.record') || userCan(user, 'expenses.manage')) && (
+                    <div className="no-print flex flex-wrap justify-center gap-2">
+                      {userCan(user, 'payments.record') && (
+                        <LinkButton size="sm" href="/admin/finance/payments?record=1">
+                          Record a payment
+                        </LinkButton>
+                      )}
+                      {userCan(user, 'expenses.manage') && (
+                        <LinkButton size="sm" href="/admin/finance/expenses?new=1">
+                          Add an expense
+                        </LinkButton>
+                      )}
+                    </div>
+                  )
+                }
+              />
+            ) : (
+              <>
+                <Panel>
+                  <ColumnChart title="Cash received and expenses" description={period.label} data={series} series={[SERIES.cash, SERIES.expenses]} emptyText="No cash received or expenses in this period." />
+                </Panel>
+                <ReportTableView table={byId('by-period')!} exportHref={exportHref('by-period')} emptyText="No cash, expenses or booked value in this period." />
+                <div className="grid gap-5 xl:grid-cols-2">
+                  <ReportTableView table={byId('by-service')!} exportHref={exportHref('by-service')} />
+                  <ReportTableView table={byId('by-method')!} exportHref={exportHref('by-method')} />
+                </div>
+              </>
+            )}
           </>
         )}
 

@@ -156,6 +156,7 @@ export function ColumnChart({
   series,
   format = 'money',
   height = 220,
+  emptyText = 'Nothing recorded in this period.',
   className,
 }: {
   title: string;
@@ -164,6 +165,7 @@ export function ColumnChart({
   series: readonly SeriesDef[];
   format?: ChartFormat;
   height?: number;
+  emptyText?: string;
   className?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -208,7 +210,7 @@ export function ColumnChart({
 
       <div ref={ref} className="relative w-full" style={{ height }} onPointerLeave={() => setActive(null)}>
         {width > 0 && (
-          <svg width={width} height={height} role="img" aria-label={`${title}. Values are listed in the table below the chart.`} className="block overflow-visible">
+          <svg width={width} height={height} role="img" aria-label={empty ? `${title}. ${emptyText}` : `${title}. Values are listed in the table below the chart.`} className="block overflow-visible">
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={m.left} x2={width - m.right} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'var(--line-strong)' : 'var(--line)'} strokeWidth={1} shapeRendering="crispEdges" />
@@ -250,7 +252,7 @@ export function ColumnChart({
           </svg>
         )}
         {empty && width > 0 && (
-          <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-[13px] text-muted">Nothing recorded in this period.</p>
+          <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-[13px] text-muted">{emptyText}</p>
         )}
         {tip && (
           <div
@@ -273,11 +275,13 @@ export function ColumnChart({
         )}
       </div>
 
-      <TableTwin
-        caption={title}
-        head={['', ...series.map((s) => s.name)]}
-        rows={data.map((row) => [row.label, ...series.map((s) => fmt(val(row, s.key), format))])}
-      />
+      {!empty && (
+        <TableTwin
+          caption={title}
+          head={['', ...series.map((s) => s.name)]}
+          rows={data.map((row) => [row.label, ...series.map((s) => fmt(val(row, s.key), format))])}
+        />
+      )}
     </figure>
   );
 }
