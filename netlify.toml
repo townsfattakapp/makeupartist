@@ -1,0 +1,18 @@
+# Netlify hosts the site; the database is Neon. README.md → "Deploying" has the full steps.
+# Environment variables (DATABASE_URL and the rest) are set in Netlify's site settings, not here:
+# values in this file reach the build but not the running site.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Production deploys apply new database migrations before building (safe to re-run; they connect
+# to Neon directly, not through its pooler). Deploy previews and branch deploys only build.
+# The seed is deliberately not run here: it refills portfolio looks, FAQs and services when a table
+# is empty, which would bring placeholder photos back after the studio removes them. Run
+# `npm run db:seed` by hand only when a release adds message templates.
+[context.production]
+  command = "npm run db:migrate && npm run build"

@@ -12,9 +12,13 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
+/tests/.auth/
 
 # next.js
 /.next/
+/.next-*/
 /out/
 
 # production
@@ -42,3 +46,4 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+.neon
