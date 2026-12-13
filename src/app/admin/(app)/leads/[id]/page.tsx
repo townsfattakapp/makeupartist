@@ -76,6 +76,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               showMoney={showMoney}
               initialConvert={sp.convert === '1'}
               quoteNext={sp.then === 'quotation' ? { chat: chatPhone(sp) } : null}
+              canEditServices={userCan(user, 'content.manage')}
             />
           </>
         }

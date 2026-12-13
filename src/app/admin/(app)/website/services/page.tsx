@@ -26,7 +26,7 @@ export default async function ServicesAdminPage() {
     <>
       <SectionHeader
         title="Services"
-        description="The services and packages clients can choose when they book. Hidden services stay in your records but are not shown or bookable online."
+        description="The services and packages clients can choose when they book. Open a service to add or change its packages. Hidden services stay in your records but are not shown or bookable online."
         actions={
           <LinkButton href="/admin/website/services/new" variant="primary">
             <Plus className="h-4 w-4" /> New service
@@ -73,7 +73,16 @@ export default async function ServicesAdminPage() {
                       </Link>
                     </Td>
                     <Td className="text-ink-2">{s.category}</Td>
-                    <Td className="text-ink-2">{s.packages.filter((p) => p.isActive).length || '—'}</Td>
+                    <Td className="max-w-[14rem] text-ink-2">
+                      {s.packages.some((p) => p.isActive) ? (
+                        s.packages
+                          .filter((p) => p.isActive)
+                          .map((p) => p.name)
+                          .join(', ')
+                      ) : (
+                        <span className="text-muted">None</span>
+                      )}
+                    </Td>
                     <Td align="right">{priceLabel(s)}</Td>
                     <Td>
                       <div className="flex flex-wrap gap-1">
@@ -102,6 +111,10 @@ export default async function ServicesAdminPage() {
                       <span className="block text-[13px] text-muted">
                         {priceLabel(s)} · {s.isActive ? 'Live' : 'Hidden'}
                         {s.isFeatured ? ' · Featured' : ''}
+                        {(() => {
+                          const n = s.packages.filter((p) => p.isActive).length;
+                          return n ? ` · ${n} ${n === 1 ? 'package' : 'packages'}` : '';
+                        })()}
                       </span>
                     </span>
                   </Link>

@@ -17,7 +17,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title={`Edit ${lead.reference}`} back={{ href: `/admin/leads/${lead.id}`, label: lead.name }} />
-      <LeadForm mode="edit" leadId={lead.id} initial={lead} services={opts.services} team={opts.team} showMoney={userCan(user, 'finance.view')} />
+      <LeadForm mode="edit" leadId={lead.id} initial={lead} services={opts.services} team={opts.team} showMoney={userCan(user, 'finance.view')} canEditServices={userCan(user, 'content.manage')} />
     </div>
   );
 }

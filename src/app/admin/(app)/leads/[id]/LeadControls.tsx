@@ -23,6 +23,7 @@ import { Avatar } from '@/components/admin/primitives';
 import { AvailabilityHint } from '@/components/admin/AvailabilityHint';
 import type { ServiceOption, TeamOption } from '../../bookings/BookingForm';
 import { quoteHref } from '../../quotations/links';
+import { NoPackagesNote } from '@/components/admin/NoPackagesNote';
 
 /** Clickable pipeline stages for one lead. */
 export function StageStepper({ id, status, canEdit }: { id: string; status: LeadStatus; canEdit: boolean }) {
@@ -68,6 +69,7 @@ export function LeadActions({
   showMoney,
   initialConvert = false,
   quoteNext = null,
+  canEditServices = false,
 }: {
   lead: {
     id: string;
@@ -97,6 +99,8 @@ export function LeadActions({
   initialConvert?: boolean;
   /** After converting, go straight to making the quotation (back link to the conversation, if any). */
   quoteNext?: { chat: string | null } | null;
+  /** Can add packages to services (shown as a link when a service has none). */
+  canEditServices?: boolean;
 }) {
   const router = useRouter();
   const open = OPEN_LEAD_STATUSES.includes(lead.status);
@@ -154,6 +158,7 @@ export function LeadActions({
           existingCustomers={existingCustomers}
           showMoney={showMoney}
           quoteNext={showMoney ? quoteNext : null}
+          canEditServices={canEditServices}
         />
       )}
     </>
@@ -170,6 +175,7 @@ function ConvertDialog({
   existingCustomers,
   showMoney,
   quoteNext,
+  canEditServices,
 }: {
   lead: React.ComponentProps<typeof LeadActions>['lead'];
   onClose: () => void;
@@ -180,6 +186,7 @@ function ConvertDialog({
   existingCustomers: { id: string; name: string; phone: string | null; email: string | null }[];
   showMoney: boolean;
   quoteNext: { chat: string | null } | null;
+  canEditServices: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = React.useState<'BOOKING' | 'PROJECT'>('BOOKING');
@@ -311,9 +318,10 @@ function ConvertDialog({
               value={packageId}
               onChange={(e) => setPackageId(e.target.value)}
               disabled={!service?.packages.length}
-              placeholder={service?.packages.length ? 'No package' : '—'}
+              placeholder={!service ? 'Choose a service first' : service.packages.length ? 'No package' : 'No packages'}
               options={service?.packages.map((p) => ({ value: p.id, label: `${p.name}${p.price ? ` · ${money(p.price)}` : ''}` })) ?? []}
             />
+            {service && !service.packages.length && <NoPackagesNote service={service} canEdit={canEditServices} />}
           </Field>
           <Field label={mode === 'BOOKING' ? 'Event date' : 'First event date'} name="eventDate" required error={fe.eventDate}>
             <Input name="eventDate" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />

@@ -11,6 +11,7 @@ import { BOOKING_STATUS_LABELS, BLOCKING_BOOKING_STATUSES, EVENT_TYPES, PRE_CONF
 import { money, minutesOf, timeFromMinutes } from '@/lib/format';
 import { createBookingAction, updateBookingAction } from './actions';
 import { quoteHref } from '../quotations/links';
+import { NoPackagesNote } from '@/components/admin/NoPackagesNote';
 
 export interface ServiceOption {
   id: string;
@@ -77,6 +78,7 @@ export function BookingForm({
   defaultBufferMinutes,
   newCustomer: newCustomerDraft,
   quoteNext,
+  canEditServices = false,
 }: {
   mode: 'create' | 'edit';
   bookingId?: string;
@@ -91,6 +93,8 @@ export function BookingForm({
   newCustomer?: { name: string; phone: string } | null;
   /** After saving, go straight to making the quotation (back link to the conversation, if any). */
   quoteNext?: { chat: string | null } | null;
+  /** Can add packages to services (shown as a link when a service has none). */
+  canEditServices?: boolean;
 }) {
   const router = useRouter();
   const [priceError, setPriceError] = React.useState<string | null>(null);
@@ -264,6 +268,7 @@ export function BookingForm({
               </Select>
             </Field>
           </div>
+          {service && service.packages.length === 0 && <NoPackagesNote service={service} canEdit={canEditServices} />}
           {service && service.packages.length > 0 && (
             <fieldset className="mt-4">
               <legend className="mb-2 text-[13px] font-medium text-ink-2">Package</legend>

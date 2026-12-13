@@ -59,6 +59,7 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
         showMoney={userCan(user, 'finance.view')}
         project={b.projectId ? { id: b.projectId, reference: b.projectReference ?? '', title: b.projectTitle ?? '' } : null}
         defaultBufferMinutes={settings.travelBufferMinutes}
+        canEditServices={userCan(user, 'content.manage')}
       />
     </>
   );

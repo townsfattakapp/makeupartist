@@ -12,7 +12,7 @@ export default async function NewLeadPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="New lead" description="Someone asked about your services. A lead does not hold any date until it becomes a confirmed booking." back={{ href: '/admin/leads', label: 'Leads' }} />
-      <LeadForm mode="create" initial={{ assignedTo: user.teamMemberId }} services={opts.services} team={opts.team} showMoney={userCan(user, 'finance.view')} />
+      <LeadForm mode="create" initial={{ assignedTo: user.teamMemberId }} services={opts.services} team={opts.team} showMoney={userCan(user, 'finance.view')} canEditServices={userCan(user, 'content.manage')} />
     </div>
   );
 }

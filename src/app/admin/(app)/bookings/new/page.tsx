@@ -63,6 +63,7 @@ export default async function NewBookingPage({ searchParams }: { searchParams: P
         defaultBufferMinutes={settings.travelBufferMinutes}
         newCustomer={newCustomer}
         quoteNext={quoteNext}
+        canEditServices={userCan(user, 'content.manage')}
       />
     </>
   );

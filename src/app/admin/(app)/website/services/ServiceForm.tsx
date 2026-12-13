@@ -140,8 +140,10 @@ export function ServiceForm({ initial, pricesHidden = false }: { initial: Servic
       </Panel>
 
       <Panel
+        id="packages"
+        className="scroll-mt-20"
         title="Packages"
-        description="Optional tiers such as Classic, Signature and Luxe. Clients pick one when they book."
+        description="Optional tiers such as Classic, Signature and Luxe. Clients pick one when they book online, and you pick one on enquiries, bookings and quotations."
         actions={
           <Button
             type="button"

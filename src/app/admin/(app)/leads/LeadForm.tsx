@@ -7,6 +7,7 @@ import { Panel } from '@/components/admin/primitives';
 import { EVENT_TYPES, options, type LeadSource } from '@/lib/constants';
 import { createLeadAction, updateLeadAction } from './actions';
 import type { ServiceOption, TeamOption } from '../bookings/BookingForm';
+import { NoPackagesNote } from '@/components/admin/NoPackagesNote';
 
 export interface LeadFormInitial {
   name?: string;
@@ -34,6 +35,7 @@ export function LeadForm({
   services,
   team,
   showMoney,
+  canEditServices = false,
 }: {
   mode: 'create' | 'edit';
   leadId?: string;
@@ -41,6 +43,8 @@ export function LeadForm({
   services: ServiceOption[];
   team: TeamOption[];
   showMoney: boolean;
+  /** Can add packages to services (shown as a link when a service has none). */
+  canEditServices?: boolean;
 }) {
   const router = useRouter();
   const [serviceId, setServiceId] = React.useState(initial.serviceId ?? '');
@@ -93,10 +97,11 @@ export function LeadForm({
               key={serviceId}
               name="packageId"
               defaultValue={service?.packages.some((p) => p.id === initial.packageId) ? initial.packageId ?? '' : ''}
-              placeholder={service?.packages.length ? 'Not decided yet' : 'No packages for this service'}
+              placeholder={!service ? 'Choose a service first' : service.packages.length ? 'Not decided yet' : 'No packages'}
               disabled={!service?.packages.length}
               options={service?.packages.map((p) => ({ value: p.id, label: p.name })) ?? []}
             />
+            {service && !service.packages.length && <NoPackagesNote service={service} canEdit={canEditServices} />}
           </Field>
           <Field label="Occasion" name="eventType">
             <Select name="eventType" defaultValue={initial.eventType ?? ''} placeholder="Choose an occasion" options={EVENT_TYPES.map((t) => ({ value: t, label: t }))} />
