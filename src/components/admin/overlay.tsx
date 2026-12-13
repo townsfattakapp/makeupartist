@@ -63,6 +63,7 @@ export function Dialog({
   }, [open]);
 
   if (!open || !mounted) return null;
+  // Inside the admin shell (not straight on <body>) so the dialog follows its dark theme.
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" role="presentation">
       <div className="absolute inset-0 bg-black/35 backdrop-blur-[1px]" onClick={onClose} aria-hidden />
@@ -94,7 +95,7 @@ export function Dialog({
         {footer && <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-3 sm:flex-row sm:justify-end">{footer}</div>}
       </div>
     </div>,
-    document.body,
+    document.getElementById('admin-shell') ?? document.body,
   );
 }
 

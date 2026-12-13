@@ -195,8 +195,9 @@ export function AdminShell({
   );
 
   return (
-    <ToastProvider>
-      <div className={cn(mode === 'dark' && 'dark')}>
+    // Dialogs and toasts render inside this element, so they follow the dark theme too.
+    <div id="admin-shell" className={cn(mode === 'dark' && 'dark')}>
+      <ToastProvider>
         <div className="min-h-dvh bg-bg text-ink lg:flex">
           {/* Sidebar */}
           <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface-2/50 px-3 py-4 lg:flex">
@@ -364,8 +365,8 @@ export function AdminShell({
             </div>
           </div>
         )}
-      </div>
-    </ToastProvider>
+      </ToastProvider>
+    </div>
   );
 }
 

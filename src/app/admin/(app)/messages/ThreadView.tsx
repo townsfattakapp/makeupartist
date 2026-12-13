@@ -3,9 +3,10 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ArrowLeft, Check, CheckCheck, Clock, ExternalLink, FileText, Phone, Send, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarPlus, Check, CheckCheck, ChevronRight, Clock, ExternalLink, FileText, Layers, Phone, Send, UserRound } from 'lucide-react';
 import { markSeenAction, openWhatsAppAction, recordConsentAction, replyAction } from './actions';
-import { ConfirmAction } from '@/components/admin/overlay';
+import { ConfirmAction, Dialog } from '@/components/admin/overlay';
+import { Badge } from '@/components/admin/primitives';
 import { Button, useAction } from '@/components/admin/forms';
 import { clockTime, dayHeading, formatDateTime, initials, studioDay, todayISO, whatsappLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -41,6 +42,23 @@ interface ThreadProps {
   messages: ThreadMessage[];
 }
 
+/** What the Quotation button offers for this person (see quoteChoices in page.tsx). */
+export interface QuoteChoices {
+  /** Open bookings and projects of the client, each linking to its quotation. */
+  targets: {
+    key: string;
+    kind: 'BOOKING' | 'PROJECT';
+    title: string;
+    detail: string;
+    quotation: { label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' | 'info' } | null;
+    href: string;
+  }[];
+  newBooking: string | null;
+  newProject: string | null;
+  /** An open enquiry: convert it, then quote. */
+  convertLead: string | null;
+}
+
 interface TemplateOption {
   key: string;
   name: string;
@@ -48,7 +66,19 @@ interface TemplateOption {
   approved: boolean;
 }
 
-export function ThreadView({ thread, apiConnected, templates, backHref }: { thread: ThreadProps; apiConnected: boolean; templates: TemplateOption[]; backHref: string }) {
+export function ThreadView({
+  thread,
+  apiConnected,
+  templates,
+  backHref,
+  quote,
+}: {
+  thread: ThreadProps;
+  apiConnected: boolean;
+  templates: TemplateOption[];
+  backHref: string;
+  quote: QuoteChoices | null;
+}) {
   const router = useRouter();
   const seen = useAction(markSeenAction, { refresh: false });
   const hasInbound = thread.messages.some((m) => m.direction === 'IN');
@@ -91,13 +121,15 @@ export function ThreadView({ thread, apiConnected, templates, backHref }: { thre
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-surface" aria-label={`Conversation with ${thread.name ?? thread.phoneLabel}`}>
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5 sm:px-4">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5 sm:gap-3 sm:px-4">
         <Link href={backHref} className="-ml-1 rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink lg:hidden" aria-label="Back to conversations">
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <span
           className={cn(
             'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px] font-medium',
+            // Room for the buttons on phones.
+            quote && 'max-sm:hidden',
             thread.name ? 'bg-accent-soft text-accent-ink' : 'bg-surface-2 text-muted',
           )}
           aria-hidden
@@ -113,6 +145,7 @@ export function ThreadView({ thread, apiConnected, templates, backHref }: { thre
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {quote && <QuoteButton quote={quote} who={thread.name ?? thread.phoneLabel} />}
           {record && (
             <Link
               href={record.href}
@@ -475,5 +508,111 @@ function Reply({ thread, apiConnected, templates }: { thread: ThreadProps; apiCo
         <span className="hidden lg:inline"> Ctrl + Enter to {apiConnected ? 'send' : 'open'}.</span>
       </p>
     </form>
+  );
+}
+
+const quoteButtonClass =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[13px] font-medium text-ink hover:border-line-strong hover:bg-surface-2 sm:px-2.5';
+
+/**
+ * Quotation: for an enquiry it opens the conversion straight away; otherwise it asks what the
+ * quotation is for, an open booking or project, or a new one.
+ */
+function QuoteButton({ quote, who }: { quote: QuoteChoices; who: string }) {
+  const [open, setOpen] = React.useState(false);
+  // "Quote" on phones leaves room for the person's name.
+  const label = (
+    <>
+      <FileText className="h-4 w-4" aria-hidden />
+      <span className="sm:hidden">Quote</span>
+      <span className="max-sm:hidden">Quotation</span>
+    </>
+  );
+  if (quote.convertLead) {
+    return (
+      <Link href={quote.convertLead} className={quoteButtonClass} title="Turn this enquiry into a booking and send its quotation">
+        {label}
+      </Link>
+    );
+  }
+  const hasNew = !!(quote.newBooking || quote.newProject);
+  return (
+    <>
+      <button type="button" className={quoteButtonClass} onClick={() => setOpen(true)} aria-haspopup="dialog">
+        {label}
+      </button>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Send a quotation"
+        description={`For ${who}. Choose what it is for: you check the price, then send it on WhatsApp.`}
+      >
+        <div className="space-y-5">
+          {quote.targets.length > 0 && (
+            <section aria-labelledby="quote-open">
+              <h3 id="quote-open" className="mb-2 text-[13px] font-medium text-muted">
+                Their bookings
+              </h3>
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+                {quote.targets.map((t) => (
+                  <li key={t.key}>
+                    <Link href={t.href} className="flex items-center gap-3 px-3 py-3 hover:bg-surface-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-ink">{t.title}</span>
+                        <span className="block truncate text-[13px] text-muted">
+                          {t.kind === 'PROJECT' && 'Project · '}
+                          {t.detail}
+                        </span>
+                      </span>
+                      {t.quotation ? <Badge tone={t.quotation.tone}>{t.quotation.label}</Badge> : <Badge tone="neutral">No quotation yet</Badge>}
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {hasNew && (
+            <section aria-labelledby={quote.targets.length ? 'quote-new' : undefined}>
+              {quote.targets.length > 0 && (
+                <h3 id="quote-new" className="mb-2 text-[13px] font-medium text-muted">
+                  Or something new
+                </h3>
+              )}
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+                {quote.newBooking && (
+                  <li>
+                    <Link href={quote.newBooking} className="flex items-center gap-3 px-3 py-3 hover:bg-surface-2">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-ink" aria-hidden>
+                        <CalendarPlus className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-ink">One event</span>
+                        <span className="block text-[13px] text-muted">Enter the date and price. The quotation is then ready to send.</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                    </Link>
+                  </li>
+                )}
+                {quote.newProject && (
+                  <li>
+                    <Link href={quote.newProject} className="flex items-center gap-3 px-3 py-3 hover:bg-surface-2">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-2" aria-hidden>
+                        <Layers className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-ink">Wedding or several events</span>
+                        <span className="block text-[13px] text-muted">One price for all sessions (haldi, sangeet, wedding). Add the sessions, then make the quotation.</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
+        </div>
+      </Dialog>
+    </>
   );
 }

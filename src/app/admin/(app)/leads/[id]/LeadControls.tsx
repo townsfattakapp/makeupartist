@@ -22,6 +22,7 @@ import { ConfirmAction, Dialog, Menu, menuItemClass } from '@/components/admin/o
 import { Avatar } from '@/components/admin/primitives';
 import { AvailabilityHint } from '@/components/admin/AvailabilityHint';
 import type { ServiceOption, TeamOption } from '../../bookings/BookingForm';
+import { quoteHref } from '../../quotations/links';
 
 /** Clickable pipeline stages for one lead. */
 export function StageStepper({ id, status, canEdit }: { id: string; status: LeadStatus; canEdit: boolean }) {
@@ -65,6 +66,8 @@ export function LeadActions({
   team,
   existingCustomers,
   showMoney,
+  initialConvert = false,
+  quoteNext = null,
 }: {
   lead: {
     id: string;
@@ -90,12 +93,16 @@ export function LeadActions({
   team: TeamOption[];
   existingCustomers: { id: string; name: string; phone: string | null; email: string | null }[];
   showMoney: boolean;
+  /** Open the convert dialog straight away. */
+  initialConvert?: boolean;
+  /** After converting, go straight to making the quotation (back link to the conversation, if any). */
+  quoteNext?: { chat: string | null } | null;
 }) {
   const router = useRouter();
-  const [convertOpen, setConvertOpen] = React.useState(false);
+  const open = OPEN_LEAD_STATUSES.includes(lead.status);
+  const [convertOpen, setConvertOpen] = React.useState(initialConvert && open && canEdit);
   const [lostOpen, setLostOpen] = React.useState(false);
   const reopen = useAction(setLeadStatusAction, { success: 'Lead reopened.' });
-  const open = OPEN_LEAD_STATUSES.includes(lead.status);
 
   if (!canEdit) return null;
   return (
@@ -146,6 +153,7 @@ export function LeadActions({
           team={team}
           existingCustomers={existingCustomers}
           showMoney={showMoney}
+          quoteNext={showMoney ? quoteNext : null}
         />
       )}
     </>
@@ -161,6 +169,7 @@ function ConvertDialog({
   team,
   existingCustomers,
   showMoney,
+  quoteNext,
 }: {
   lead: React.ComponentProps<typeof LeadActions>['lead'];
   onClose: () => void;
@@ -170,6 +179,7 @@ function ConvertDialog({
   team: TeamOption[];
   existingCustomers: { id: string; name: string; phone: string | null; email: string | null }[];
   showMoney: boolean;
+  quoteNext: { chat: string | null } | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = React.useState<'BOOKING' | 'PROJECT'>('BOOKING');
@@ -180,7 +190,9 @@ function ConvertDialog({
   const [date, setDate] = React.useState(lead.eventDate ?? '');
   const [start, setStart] = React.useState('');
   const [end, setEnd] = React.useState('');
-  const [status, setStatus] = React.useState<BookingStatus>('QUOTATION_SENT');
+  // Quoting next: "Contacted" until the quotation goes out, which moves it to "Quotation sent".
+  const [status, setStatus] = React.useState<BookingStatus>(quoteNext ? 'CONTACTED' : 'QUOTATION_SENT');
+  const [priceError, setPriceError] = React.useState<string | null>(null);
   const [assignees, setAssignees] = React.useState<string[]>(lead.assignedTo ? [lead.assignedTo] : team.length === 1 ? [team[0].id] : []);
   const [customerId, setCustomerId] = React.useState(lead.customerId ?? existingCustomers[0]?.id ?? '');
   const suggestedAmount = lead.quotedAmount ?? pkg?.price ?? service?.priceFrom ?? null;
@@ -188,7 +200,14 @@ function ConvertDialog({
   const convert = useAction(convertLeadAction, {
     refresh: false,
     success: (d) => (d.warnings.length ? `Converted. ${d.warnings.join(' ')}` : 'Lead converted.'),
-    onSuccess: (d) => router.push(d.bookingId ? `/admin/bookings/${d.bookingId}` : `/admin/projects/${d.projectId}`),
+    onSuccess: (d) =>
+      router.push(
+        quoteNext
+          ? quoteHref(d.bookingId ? { kind: 'BOOKING', id: d.bookingId } : { kind: 'PROJECT', id: d.projectId! }, quoteNext.chat)
+          : d.bookingId
+            ? `/admin/bookings/${d.bookingId}`
+            : `/admin/projects/${d.projectId}`,
+      ),
   });
   const fe = convert.fieldErrors;
   const statuses: BookingStatus[] = [...PRE_CONFIRMATION_STATUSES, ...(canConfirm ? (['CONFIRMED'] as BookingStatus[]) : [])];
@@ -206,7 +225,7 @@ function ConvertDialog({
             Cancel
           </Button>
           <Button type="submit" form="convert-form" variant="primary" pending={convert.pending}>
-            {mode === 'BOOKING' ? 'Create booking' : 'Create project'}
+            {quoteNext ? 'Create and make quotation' : mode === 'BOOKING' ? 'Create booking' : 'Create project'}
           </Button>
         </>
       }
@@ -217,6 +236,13 @@ function ConvertDialog({
         onSubmit={(e) => {
           e.preventDefault();
           const v = formValues(e.currentTarget);
+          // A quotation is made from the price, so ask for it before converting.
+          if (quoteNext && !(Number(String(v.amount ?? '').replace(/[,\s₹]/g, '')) > 0)) {
+            setPriceError(`Enter the ${mode === 'BOOKING' ? 'price you are quoting' : 'agreed amount'}. The quotation is made from it.`);
+            e.currentTarget.querySelector<HTMLInputElement>('input[name="amount"]')?.focus();
+            return;
+          }
+          setPriceError(null);
           convert.run({ ...v, id: lead.id, mode, customerId: customerId || null, assignees, status });
         }}
       >
@@ -317,12 +343,13 @@ function ConvertDialog({
           </Field>
           {showMoney ? (
             <Field
-              label={mode === 'BOOKING' ? 'Quoted amount' : 'Agreed amount (whole project)'}
+              label={mode === 'BOOKING' ? (quoteNext ? 'Price you are quoting' : 'Quoted amount') : 'Agreed amount (whole project)'}
               name="amount"
-              error={fe.amount}
+              required={!!quoteNext}
+              error={fe.amount ?? priceError ?? undefined}
               hint={lead.estimatedBudget ? `Client’s budget: ${money(lead.estimatedBudget)}` : undefined}
             >
-              <MoneyInput name="amount" key={`${packageId}-${serviceId}`} defaultValue={suggestedAmount ?? ''} />
+              <MoneyInput name="amount" key={`${packageId}-${serviceId}`} defaultValue={suggestedAmount ?? ''} invalid={!!(fe.amount ?? priceError)} onChange={() => setPriceError(null)} />
             </Field>
           ) : (
             <input type="hidden" name="amount" value={suggestedAmount ?? 0} />

@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Copy, ExternalLink, FilePlus2, Send } from 'lucide-react';
+import Link from 'next/link';
+import { Copy, ExternalLink, FilePlus2, Pencil, Send } from 'lucide-react';
 import { Button, Field, FormError, Input, MoneyInput, Textarea, useAction } from '@/components/admin/forms';
 import { ConfirmAction, Dialog } from '@/components/admin/overlay';
 import { Badge } from '@/components/admin/primitives';
@@ -39,6 +40,8 @@ export function QuotationControls({
   defaults,
   canSend,
   today,
+  fixHref,
+  guide = false,
 }: {
   target: Target;
   customerId: string;
@@ -49,10 +52,19 @@ export function QuotationControls({
   defaults: { validUntil: string | null; advance: number; advancePercent: number; validityDays: number | null };
   canSend: boolean;
   today: string;
+  /** Where to add the missing price or session when the quotation is blocked. */
+  fixHref?: string;
+  /** Arrived to quote this booking (from a conversation): open the next step straight away. */
+  guide?: boolean;
 }) {
   const toast = useToast();
-  const [creating, setCreating] = React.useState(false);
   const live = !!current && LIVE_STATES.includes(current.state);
+  // Guided: make the quotation if there is none to send, or open the message if there is.
+  const needsNew = !current || current.state === 'WITHDRAWN' || ((stale || current.state === 'EXPIRED') && live);
+  const [creating, setCreating] = React.useState(guide && !blocked && needsNew);
+  const [sendNow] = React.useState(guide && !blocked && !needsNew && canSend && current?.state === 'CURRENT' ? current.id : null);
+  // The quotation just made: its message opens as soon as the page shows it.
+  const [justMade, setJustMade] = React.useState<string | null>(null);
   const markSent = useAction(markQuotationSentAction, { success: 'Marked as sent.' });
 
   const copy = async () => {
@@ -70,7 +82,14 @@ export function QuotationControls({
   return (
     <div className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5">
       {blocked ? (
-        <p className="text-sm text-ink-2">{blocked}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-2">{blocked}</p>
+          {fixHref && (
+            <Link href={fixHref} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-2">
+              <Pencil className="h-4 w-4" /> {target.kind === 'BOOKING' ? 'Edit booking' : 'Open project'}
+            </Link>
+          )}
+        </div>
       ) : !current ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl text-sm text-ink-2">
@@ -109,7 +128,14 @@ export function QuotationControls({
 
           <div className="flex flex-wrap gap-2">
             {canSend && live && current.state !== 'EXPIRED' && (
-              <WhatsAppComposer links={{ ...links, quotationId: current.id }} defaultTemplate="quotation" label="Send on WhatsApp" variant={stale ? 'secondary' : 'primary'} />
+              <WhatsAppComposer
+                key={current.id}
+                links={{ ...links, quotationId: current.id }}
+                defaultTemplate="quotation"
+                label="Send on WhatsApp"
+                variant={stale ? 'secondary' : 'primary'}
+                autoOpen={justMade === current.id || sendNow === current.id}
+              />
             )}
             <Button type="button" onClick={copy}>
               <Copy className="h-4 w-4" /> Copy client link
@@ -151,6 +177,7 @@ export function QuotationControls({
         defaults={defaults}
         today={today}
         replaces={current && current.state !== 'WITHDRAWN' ? current.number : null}
+        onMade={canSend ? setJustMade : undefined}
       />
     </div>
   );
@@ -164,6 +191,7 @@ function CreateDialog({
   defaults,
   today,
   replaces,
+  onMade,
 }: {
   open: boolean;
   onClose: () => void;
@@ -172,11 +200,15 @@ function CreateDialog({
   defaults: { validUntil: string | null; advance: number; advancePercent: number; validityDays: number | null };
   today: string;
   replaces: string | null;
+  onMade?: (id: string) => void;
 }) {
   const noun = target.kind === 'BOOKING' ? 'booking' : 'project';
   const create = useAction(createQuotationAction, {
-    success: (r) => `Quotation ${r.number} made. Send it to the client next.`,
-    onSuccess: onClose,
+    success: (r) => (onMade ? `Quotation ${r.number} made. Check the message, then send it.` : `Quotation ${r.number} made. Send it to the client next.`),
+    onSuccess: (r) => {
+      onClose();
+      onMade?.(r.id);
+    },
   });
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

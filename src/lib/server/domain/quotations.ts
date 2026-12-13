@@ -508,3 +508,45 @@ export async function quotationTargetOf(id: string): Promise<QuotationTarget | n
 }
 
 export { assertCanQuote };
+
+export interface QuoteTarget {
+  kind: 'BOOKING' | 'PROJECT';
+  id: string;
+  reference: string;
+  title: string;
+  /** The booking's date, or a project's first session (null before it has one). */
+  date: string | null;
+  status: string;
+  /** The newest quotation, if any. */
+  latest: { number: string; state: QuotationState; sentAt: string | null } | null;
+}
+
+/**
+ * A client's bookings and projects that can still be quoted (not cancelled or completed),
+ * soonest first. Sessions of a project are left out: the project carries their price.
+ */
+export async function openQuoteTargets(customerId: string, db: Queryable = getPool()): Promise<QuoteTarget[]> {
+  const rows = await many<{ kind: 'BOOKING' | 'PROJECT'; id: string; reference: string; title: string; date: string | null; status: string }>(
+    `SELECT * FROM (
+       SELECT 'BOOKING' AS kind, b.id, b.reference, b.title, b.event_date AS date, b.status
+         FROM bookings b
+        WHERE b.customer_id = $1 AND b.project_id IS NULL AND b.deleted_at IS NULL AND b.status NOT IN ('CANCELLED','COMPLETED')
+       UNION ALL
+       SELECT 'PROJECT', p.id, p.reference, p.title,
+              (SELECT min(s.event_date) FROM bookings s WHERE s.project_id = p.id AND s.deleted_at IS NULL AND s.status <> 'CANCELLED'),
+              p.status
+         FROM projects p
+        WHERE p.customer_id = $1 AND p.deleted_at IS NULL AND p.status NOT IN ('CANCELLED','COMPLETED')
+     ) t
+     ORDER BY t.date NULLS LAST, t.reference
+     LIMIT 12`,
+    [customerId],
+    db,
+  );
+  return Promise.all(
+    rows.map(async (r) => {
+      const [latest] = await listQuotations({ kind: r.kind, id: r.id }, db);
+      return { ...r, latest: latest ? { number: latest.number, state: latest.state, sentAt: latest.sentAt } : null };
+    }),
+  );
+}

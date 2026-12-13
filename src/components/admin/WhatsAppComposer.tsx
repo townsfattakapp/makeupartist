@@ -16,7 +16,22 @@ type Prepared = Extract<Awaited<ReturnType<typeof prepareMessagesAction>>, { ok:
  * approved template otherwise). Without it, WhatsApp opens with the text filled in and the
  * message is logged as "prepared": only the person sending it knows if it went out.
  */
-export function WhatsAppComposer({ links, defaultTemplate, label = 'WhatsApp', size = 'md', variant = 'secondary' }: { links: Links; defaultTemplate?: string; label?: string; size?: 'sm' | 'md'; variant?: 'secondary' | 'ghost' | 'primary' }) {
+export function WhatsAppComposer({
+  links,
+  defaultTemplate,
+  label = 'WhatsApp',
+  size = 'md',
+  variant = 'secondary',
+  autoOpen = false,
+}: {
+  links: Links;
+  defaultTemplate?: string;
+  label?: string;
+  size?: 'sm' | 'md';
+  variant?: 'secondary' | 'ghost' | 'primary';
+  /** Open the message as soon as this becomes true (once), as if the button was pressed. */
+  autoOpen?: boolean;
+}) {
   const [open, setOpen] = React.useState(false);
   const [data, setData] = React.useState<Prepared | null>(null);
   const [templateKey, setTemplateKey] = React.useState<string>('');
@@ -54,6 +69,14 @@ export function WhatsAppComposer({ links, defaultTemplate, label = 'WhatsApp', s
       setBody(initial.body);
     }
   };
+
+  const opened = React.useRef(false);
+  React.useEffect(() => {
+    if (!autoOpen || opened.current) return;
+    opened.current = true;
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once, when asked
+  }, [autoOpen]);
 
   const reach = data?.reach;
   const api = !!reach?.apiConnected;

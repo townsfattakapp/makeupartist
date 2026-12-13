@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Badge, NoAccess, PageHeader, Table, Td, Th } from '@/components/admin/primitives';
 import { QuotationDocument } from '@/components/quotation/QuotationDocument';
 import { userCan } from '@/lib/server/auth/guard';
@@ -19,6 +20,8 @@ export async function QuotationWorkspace({
   customerId,
   reference,
   customerName,
+  recordHref,
+  guide = false,
 }: {
   user: SessionUser;
   target: QuotationTarget;
@@ -26,6 +29,10 @@ export async function QuotationWorkspace({
   customerId: string;
   reference: string;
   customerName: string;
+  /** The booking or project page, linked from the header when the back link goes elsewhere. */
+  recordHref?: string;
+  /** Opened to quote this record now: start at the next step (make it, or send it). */
+  guide?: boolean;
 }) {
   if (!userCan(user, 'finance.view') || !userCan(user, target.kind === 'BOOKING' ? 'bookings.edit' : 'projects.edit')) {
     return <NoAccess what="quotations" />;
@@ -46,7 +53,13 @@ export async function QuotationWorkspace({
           title="Quotation"
           meta={
             <>
-              <span className="tabular text-[13px] text-muted">{reference}</span>
+              {recordHref ? (
+                <Link href={recordHref} className="tabular text-[13px] text-accent-ink hover:underline">
+                  {reference}
+                </Link>
+              ) : (
+                <span className="tabular text-[13px] text-muted">{reference}</span>
+              )}
               <span className="text-[13px] text-muted">{customerName}</span>
             </>
           }
@@ -74,6 +87,8 @@ export async function QuotationWorkspace({
           defaults={draft.defaults}
           canSend={userCan(user, 'messages.send')}
           today={todayISO()}
+          fixHref={target.kind === 'BOOKING' ? `/admin/bookings/${target.id}/edit` : `/admin/projects/${target.id}`}
+          guide={guide}
         />
         <p className="mt-5 mb-3 text-[13px] text-muted">
           {current && current.state !== 'WITHDRAWN' ? `What the client sees for ${current.number}:` : draft.blocked ? 'The quotation would look like this:' : `Draft, from the ${target.kind === 'BOOKING' ? 'booking' : 'project'} as it is now. Nothing is sent until you make and send it.`}

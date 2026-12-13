@@ -22,17 +22,20 @@ export function CustomerPicker({
   onNewCustomer,
   error,
   disabled,
+  initialNew,
 }: {
   value: PickedCustomer | null;
   onChange: (c: PickedCustomer | null) => void;
   onNewCustomer: (c: { name: string; phone: string; whatsapp: string; email: string } | null) => void;
   error?: string;
   disabled?: boolean;
+  /** Start on "new customer" with these details filled in. */
+  initialNew?: { name: string; phone: string } | null;
 }) {
   const [q, setQ] = React.useState('');
   const [results, setResults] = React.useState<PickedCustomer[]>([]);
-  const [creating, setCreating] = React.useState(false);
-  const [draft, setDraft] = React.useState({ name: '', phone: '', whatsapp: '', email: '' });
+  const [creating, setCreating] = React.useState(!!initialNew && !value);
+  const [draft, setDraft] = React.useState({ name: initialNew?.name ?? '', phone: initialNew?.phone ?? '', whatsapp: '', email: '' });
 
   const shown = q.trim().length < 2 ? [] : results;
   React.useEffect(() => {
@@ -69,7 +72,15 @@ export function CustomerPicker({
       <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Full name" name="nc-name" required error={error}>
-            <Input name="nc-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoComplete="off" invalid={!!error} />
+            <Input
+              name="nc-name"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              autoComplete="off"
+              invalid={!!error}
+              // Opened with the number already known: the name is what is left to type.
+              autoFocus={!!initialNew && !initialNew.name}
+            />
           </Field>
           <Field label="Mobile" name="nc-phone">
             <Input name="nc-phone" type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} placeholder="+91" />

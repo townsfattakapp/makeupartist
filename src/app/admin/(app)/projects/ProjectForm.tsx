@@ -31,12 +31,15 @@ export function ProjectForm({
   initial,
   team,
   showMoney,
+  newCustomer: newCustomerDraft,
 }: {
   mode: 'create' | 'edit';
   projectId?: string;
   initial: ProjectFormInitial;
   team: TeamOption[];
   showMoney: boolean;
+  /** Start with a new customer, filled in (e.g. the number of a WhatsApp conversation). */
+  newCustomer?: { name: string; phone: string } | null;
 }) {
   const router = useRouter();
   const [customer, setCustomer] = React.useState<PickedCustomer | null>(initial.customer);
@@ -82,7 +85,7 @@ export function ProjectForm({
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <Panel title="Client">
-        <CustomerPicker value={customer} onChange={setCustomer} onNewCustomer={setNewCustomer} error={fieldErrors.customerId} />
+        <CustomerPicker value={customer} onChange={setCustomer} onNewCustomer={setNewCustomer} error={fieldErrors.customerId} initialNew={newCustomerDraft} />
       </Panel>
 
       <Panel title="Project">

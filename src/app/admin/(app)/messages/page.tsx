@@ -3,18 +3,22 @@ import Link from 'next/link';
 import { requirePageUser, userCan } from '@/lib/server/auth/guard';
 import { TEMPLATE_VARIABLES, listMessages, listTemplates, messageContext, renderTemplate } from '@/lib/server/domain/messages';
 import { getSettings } from '@/lib/server/domain/settings';
+import { getLead } from '@/lib/server/domain/leads';
+import { openQuoteTargets } from '@/lib/server/domain/quotations';
 import { getThread, listConversations, listReady, messageCounts } from '@/lib/server/whatsapp/inbox';
 import { whatsappConfig } from '@/lib/server/whatsapp/config';
 import { catchUpMessages } from '@/lib/server/whatsapp/catch-up';
-import { MESSAGE_STATUS_LABELS } from '@/lib/constants';
-import { formatDateTime, formatPhone, initials, listTime, normalizePhone } from '@/lib/format';
+import { BOOKING_STATUS_LABELS, MESSAGE_STATUS_LABELS, OPEN_LEAD_STATUSES, PROJECT_STATUSES, type BookingStatus, type ProjectStatus } from '@/lib/constants';
+import { formatDate, formatDateTime, formatPhone, initials, listTime, normalizePhone } from '@/lib/format';
+import { quotationBadge } from '@/lib/quotation';
 import { cn } from '@/lib/cn';
 import { AlertCircle, Check, CheckCheck, Clock, ExternalLink, Info, MessagesSquare, Phone, Search, X } from 'lucide-react';
 import { Badge, EmptyState, NoAccess, PageHeader, Tabs } from '@/components/admin/primitives';
 import type { SessionUser } from '@/lib/server/auth/session';
 import { TemplateEditor } from './TemplateEditor';
 import { NewConversation } from './NewConversation';
-import { ThreadView } from './ThreadView';
+import { ThreadView, type QuoteChoices } from './ThreadView';
+import { quoteHref } from '../quotations/links';
 import { ReadyList } from './ReadyList';
 
 export const metadata = { title: 'Messages' };
@@ -171,6 +175,65 @@ function LastStatus({ status }: { status: string }) {
   );
 }
 
+/**
+ * What the Quotation button in a conversation offers: the client's open bookings and projects,
+ * or a new one for them; for an open enquiry, converting it. Null when it should not show.
+ */
+async function quoteChoices(
+  thread: { phone: string; name: string | null; customerId: string | null; leadId: string | null; academyApplicationId: string | null },
+  user: SessionUser,
+): Promise<QuoteChoices | null> {
+  if (!userCan(user, 'finance.view')) return null;
+  const bookings = userCan(user, 'bookings.edit');
+  const projects = userCan(user, 'projects.edit');
+  if (!bookings && !projects) return null;
+  const chat = encodeURIComponent(thread.phone);
+
+  if (thread.customerId) {
+    const targets = (await openQuoteTargets(thread.customerId)).filter((t) => (t.kind === 'BOOKING' ? bookings : projects));
+    return {
+      targets: targets.map((t) => {
+        const badge = t.latest ? quotationBadge(t.latest, false) : null;
+        return {
+          key: t.id,
+          kind: t.kind,
+          title: t.title,
+          detail: [
+            t.reference,
+            t.date ? formatDate(t.date) : t.kind === 'PROJECT' ? 'No sessions yet' : null,
+            t.kind === 'BOOKING' ? BOOKING_STATUS_LABELS[t.status as BookingStatus] : PROJECT_STATUSES[t.status as ProjectStatus],
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          quotation: t.latest && badge ? { label: `${t.latest.number}: ${badge.label}`, tone: badge.tone } : null,
+          href: quoteHref(t, thread.phone),
+        };
+      }),
+      newBooking: bookings ? `/admin/bookings/new?customer=${thread.customerId}&then=quotation&chat=${chat}` : null,
+      newProject: projects ? `/admin/projects/new?customer=${thread.customerId}&chat=${chat}` : null,
+      convertLead: null,
+    };
+  }
+
+  // An open enquiry becomes the booking (or project), carrying over what the client asked for.
+  if (thread.leadId && userCan(user, 'leads.edit')) {
+    const lead = await getLead(thread.leadId);
+    if (lead && OPEN_LEAD_STATUSES.includes(lead.status)) {
+      return { targets: [], newBooking: null, newProject: null, convertLead: `/admin/leads/${lead.id}?convert=1&then=quotation&chat=${chat}` };
+    }
+  }
+  // Someone applying to the academy is not a makeup client.
+  if (thread.academyApplicationId && !thread.leadId) return null;
+
+  const who = `phone=${chat}${thread.name ? `&name=${encodeURIComponent(thread.name)}` : ''}`;
+  return {
+    targets: [],
+    newBooking: bookings ? `/admin/bookings/new?${who}&then=quotation&chat=${chat}` : null,
+    newProject: projects ? `/admin/projects/new?${who}&chat=${chat}` : null,
+    convertLead: null,
+  };
+}
+
 async function Inbox({
   q,
   phone: rawPhone,
@@ -190,6 +253,8 @@ async function Inbox({
 }) {
   const phone = normalizePhone(rawPhone);
   const [conversations, thread] = await Promise.all([listConversations({ q, unreadOnly }), phone ? getThread(phone) : Promise.resolve(null)]);
+  // Looked up alongside the templates.
+  const quotePromise = thread ? quoteChoices(thread, user) : Promise.resolve(null);
   const [allTemplates, ctx] = thread
     ? await Promise.all([listTemplates(), messageContext({ customerId: thread.customerId, leadId: thread.leadId, academyApplicationId: thread.academyApplicationId })])
     : [[], null];
@@ -203,6 +268,7 @@ async function Inbox({
   const templateNames: Record<string, string> = Object.fromEntries(allTemplates.map((t) => [t.key, t.name]));
   const canSearchClients = userCan(user, 'customers.view');
   const canConnect = userCan(user, 'settings.manage');
+  const quote = await quotePromise;
 
   return (
     <div
@@ -371,6 +437,7 @@ async function Inbox({
             apiConnected={apiConnected}
             templates={templates}
             backHref={inboxHref({ q, unreadOnly })}
+            quote={quote}
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">

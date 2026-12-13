@@ -17,6 +17,7 @@ import { formatDate, formatDateTime, money, todayISO, whatsappLink } from '@/lib
 import { bookingFormOptions } from '../../bookings/form-data';
 import { logLeadContactAction } from '../actions';
 import { LeadActions, StageStepper } from './LeadControls';
+import { chatPhone, conversationBack } from '../../quotations/links';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,10 +25,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: lead ? `${lead.name} · Lead` : 'Lead' };
 }
 
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requirePageUser();
   if (!userCan(user, 'leads.view')) return <NoAccess what="leads" />;
-  const { id } = await params;
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const lead = await getLead(id);
   if (!lead) notFound();
@@ -48,7 +49,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <PageHeader
-        back={{ href: '/admin/leads', label: 'Leads' }}
+        back={conversationBack(sp) ?? { href: '/admin/leads', label: 'Leads' }}
         title={lead.name}
         meta={
           <>
@@ -73,6 +74,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               team={opts.team}
               existingCustomers={dupes.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, email: c.email }))}
               showMoney={showMoney}
+              initialConvert={sp.convert === '1'}
+              quoteNext={sp.then === 'quotation' ? { chat: chatPhone(sp) } : null}
             />
           </>
         }

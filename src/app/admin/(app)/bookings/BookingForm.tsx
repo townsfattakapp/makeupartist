@@ -10,6 +10,7 @@ import { AvailabilityHint } from '@/components/admin/AvailabilityHint';
 import { BOOKING_STATUS_LABELS, BLOCKING_BOOKING_STATUSES, EVENT_TYPES, PRE_CONFIRMATION_STATUSES, type BookingStatus } from '@/lib/constants';
 import { money, minutesOf, timeFromMinutes } from '@/lib/format';
 import { createBookingAction, updateBookingAction } from './actions';
+import { quoteHref } from '../quotations/links';
 
 export interface ServiceOption {
   id: string;
@@ -74,6 +75,8 @@ export function BookingForm({
   showMoney,
   project,
   defaultBufferMinutes,
+  newCustomer: newCustomerDraft,
+  quoteNext,
 }: {
   mode: 'create' | 'edit';
   bookingId?: string;
@@ -84,8 +87,13 @@ export function BookingForm({
   showMoney: boolean;
   project?: { id: string; reference: string; title: string } | null;
   defaultBufferMinutes: number;
+  /** Start with a new customer, filled in (e.g. the number of a WhatsApp conversation). */
+  newCustomer?: { name: string; phone: string } | null;
+  /** After saving, go straight to making the quotation (back link to the conversation, if any). */
+  quoteNext?: { chat: string | null } | null;
 }) {
   const router = useRouter();
+  const [priceError, setPriceError] = React.useState<string | null>(null);
   const [customer, setCustomer] = React.useState<PickedCustomer | null>(initial.customer);
   const [newCustomer, setNewCustomer] = React.useState<{ name: string; phone: string; whatsapp: string; email: string } | null>(null);
   const [serviceId, setServiceId] = React.useState(initial.serviceId ?? '');
@@ -170,8 +178,9 @@ export function BookingForm({
   ];
 
   const create = useAction(createBookingAction, {
-    success: (d) => (d.warnings.length ? `Booking ${d.reference} saved. Note: ${d.warnings.join(' ')}` : `Booking ${d.reference} saved.`),
-    onSuccess: (d) => router.push(`/admin/bookings/${d.id}`),
+    success: (d) =>
+      d.warnings.length ? `Booking ${d.reference} saved. Note: ${d.warnings.join(' ')}` : quoteNext ? `Booking ${d.reference} saved. Now make its quotation.` : `Booking ${d.reference} saved.`,
+    onSuccess: (d) => router.push(quoteNext ? quoteHref({ kind: 'BOOKING', id: d.id }, quoteNext.chat) : `/admin/bookings/${d.id}`),
     refresh: false,
   });
   const update = useAction(updateBookingAction, {
@@ -183,6 +192,13 @@ export function BookingForm({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    // A quotation is made from the price, so ask for it before saving.
+    if (quoteNext && showMoney && !inProject && !(total > 0)) {
+      setPriceError('Enter the price you are quoting. The quotation is made from it.');
+      document.getElementsByName('quotedAmount')[0]?.focus();
+      return;
+    }
+    setPriceError(null);
     const data = {
       customerId: customer?.id ?? null,
       newCustomer: customer ? null : newCustomer,
@@ -217,7 +233,14 @@ export function BookingForm({
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" noValidate>
       <div className="space-y-6">
         <FormSection title="Customer">
-          <CustomerPicker value={customer} onChange={setCustomer} onNewCustomer={setNewCustomer} error={fieldErrors.customerId} disabled={mode === 'edit' && inProject} />
+          <CustomerPicker
+            value={customer}
+            onChange={setCustomer}
+            onNewCustomer={setNewCustomer}
+            error={fieldErrors.customerId}
+            disabled={mode === 'edit' && inProject}
+            initialNew={newCustomerDraft}
+          />
         </FormSection>
 
         <FormSection title="Service">
@@ -327,8 +350,23 @@ export function BookingForm({
               <p className="text-sm text-muted">This session belongs to a project; the price and payments are managed on the project. Extra charges added here count towards the project total.</p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Quoted amount" name="quotedAmount" error={fieldErrors.quotedAmount}>
-                  <MoneyInput name="quotedAmount" value={quoted} onChange={(e) => setQuoted(e.target.value)} placeholder="0" />
+                <Field
+                  label={quoteNext ? 'Price you are quoting' : 'Quoted amount'}
+                  name="quotedAmount"
+                  required={!!quoteNext}
+                  error={fieldErrors.quotedAmount ?? priceError ?? undefined}
+                  hint={quoteNext ? 'The quotation is made from this, with any extras and discount below.' : undefined}
+                >
+                  <MoneyInput
+                    name="quotedAmount"
+                    value={quoted}
+                    onChange={(e) => {
+                      setQuoted(e.target.value);
+                      setPriceError(null);
+                    }}
+                    placeholder="0"
+                    invalid={!!(fieldErrors.quotedAmount ?? priceError)}
+                  />
                 </Field>
                 <Field label="Discount" name="discountAmount" error={fieldErrors.discountAmount}>
                   <MoneyInput name="discountAmount" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" invalid={!!fieldErrors.discountAmount} />
@@ -435,7 +473,7 @@ export function BookingForm({
           <FormError error={error} />
           <div className="mt-4 flex gap-2">
             <Button type="submit" variant="primary" pending={pending} className="flex-1">
-              {mode === 'create' ? 'Save booking' : 'Save changes'}
+              {mode === 'create' ? (quoteNext ? 'Save and make quotation' : 'Save booking') : 'Save changes'}
             </Button>
             <Button type="button" onClick={() => router.back()}>
               Cancel

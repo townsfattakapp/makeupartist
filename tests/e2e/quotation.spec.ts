@@ -31,10 +31,15 @@ test('make a quotation, the client opens it, the booking moves to "Quotation sen
   await expect(page.locator('article.quotation')).toContainText('₹35,000');
 
   await page.getByRole('button', { name: 'Make quotation' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Make quotation' });
   await dialog.locator('textarea[name=note]').fill('Includes hair styling and draping.');
   await dialog.getByRole('button', { name: 'Make quotation' }).click();
   await expect(dialog).toBeHidden();
+  // Once made, its WhatsApp message opens, ready to send; this test sends it another way.
+  const message = page.getByRole('dialog', { name: 'Send on WhatsApp' });
+  await expect(message.locator('textarea')).toHaveValue(/\/quote\//);
+  await message.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(message).toBeHidden();
   await expect(page.getByText(/-Q1$/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send on WhatsApp' })).toBeVisible();
 
