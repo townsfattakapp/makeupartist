@@ -14,7 +14,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
   if (!(await contentEditor())) return null;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const s = await getServiceForEdit(id);
+  const [s, settings] = await Promise.all([getServiceForEdit(id), loadSettings()]);
   if (!s) notFound();
   return (
     <>
@@ -30,7 +30,8 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
         }
       />
       <ServiceForm
-        pricesHidden={!(await loadSettings()).showPrices}
+        pricesHidden={!settings.showPrices}
+        packagesHidden={!settings.showPackages}
         key={s.id}
         initial={{
           id: s.id,

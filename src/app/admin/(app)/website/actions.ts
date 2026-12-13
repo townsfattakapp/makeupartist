@@ -64,6 +64,14 @@ export const setShowPricesAction = action(PERMISSION, z.object({ showPrices: boo
   return null;
 });
 
+// Packages on the website (off: packages are the team's own pricing tiers, picked when quoting)
+export const setShowPackagesAction = action(PERMISSION, z.object({ showPackages: bool }), async ({ showPackages }, user) => {
+  await updateSettings({ showPackages });
+  await audit(user, 'update', 'settings', null, showPackages ? 'Packages shown on the website' : 'Packages hidden on the website (team only)');
+  refreshSite();
+  return null;
+});
+
 // ---------------------------------------------------------------------------
 // Studio profile (public-facing identity and contact details)
 // ---------------------------------------------------------------------------

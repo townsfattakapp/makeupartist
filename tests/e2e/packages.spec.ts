@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { authFile } from '../support/auth';
-import { addDays, todayISO } from '@/lib/format';
 
-// Packages end to end through the real screens: made on a service, listed in the admin and on
-// the website, chosen on an enquiry, carried into the booking (price and length) and its quotation.
+// Packages end to end through the real screens. They are the studio's own pricing tiers: made on
+// a service, listed in the admin, kept off the website ("Packages on the website" is off by
+// default), picked by the team when converting an enquiry, and carried into the booking (price
+// and length) and its quotation.
 
 test.use({ storageState: authFile('owner') });
 
-test('a package made on a service is offered on the website, enquiries, bookings and quotations', async ({ page, browser }) => {
+test('packages are made in the admin, kept off the website, and carried into bookings and quotations', async ({ page, browser }) => {
   const title = `E2E Packages ${String(Date.now()).slice(-6)}`;
 
   // 1. The service, with two packages.
@@ -39,24 +40,24 @@ test('a package made on a service is offered on the website, enquiries, bookings
   await expect(row).toContainText('Classic, Signature');
   const slug = (await row.textContent())!.match(/\/services\/([a-z0-9-]+)/)![1];
 
-  // 3. The website shows both packages and what the second includes.
+  // The switch says packages are for the team only.
+  await expect(page.getByRole('group', { name: /Packages/ })).toContainText('Team only');
+
+  // 3. The website shows the service but none of its packages, not even in search-engine data.
   const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const site = await visitor.newPage();
   expect((await site.goto(`/services/${slug}`))?.status()).toBe(200);
-  const offered = site.locator('section[aria-labelledby=packages-heading]');
-  await expect(offered).toContainText('Classic');
-  await expect(offered).toContainText('Signature');
-  await expect(offered).toContainText('Saree draping');
+  await expect(site.getByRole('heading', { level: 1 })).toContainText(title);
+  await expect(site.locator('section[aria-labelledby=packages-heading]')).toHaveCount(0);
+  expect(await site.content()).not.toMatch(/Classic|Signature|Saree draping|52,?000|30,?000/);
 
-  // 4. A client asks for the Signature package through the website's booking form.
+  // 4. A client asks for the service through the website's booking form: no package step.
   const name = `E2E Package Priya ${Date.now().toString(36)}`;
   const heading = site.locator('h2').first();
   const next = () => site.getByRole('button', { name: /^Continue/ }).click();
   await site.goto(`/book?service=${slug}`);
-  await expect(heading).toHaveText('Choose a package');
-  await site.locator('label', { hasText: 'Signature' }).first().click();
-  await next();
   await expect(heading).toHaveText('About the occasion');
+  expect(await site.content()).not.toMatch(/Signature|Choose a package/);
   await next();
   await expect(heading).toHaveText('Choose your date');
   await site.locator('button[data-date]:not([disabled])').first().click();
@@ -74,22 +75,21 @@ test('a package made on a service is offered on the website, enquiries, bookings
   await site.getByRole('checkbox', { name: /I have read the booking & cancellation policy/ }).check();
   await next();
   await expect(heading).toHaveText('Review your request');
-  await expect(site.getByText('Signature').first()).toBeVisible();
   await site.waitForTimeout(4500); // the form rejects submissions faster than a person could fill it
   await site.getByRole('button', { name: 'Send request' }).click();
   await expect(site.locator('#sent-heading')).toBeVisible();
   const reference = (await site.locator('text=/KP-L\\d{2}-\\d{4}/').first().innerText()).match(/KP-L\d{2}-\d{4}/)![0];
   await visitor.close();
 
-  // The studio sees the enquiry with the package.
+  // The studio sees the enquiry for the service, with no package chosen yet.
   await page.goto(`/admin/search?q=${encodeURIComponent(reference)}`);
   await page.getByRole('link', { name: new RegExp(name) }).click();
-  await expect(page.getByText(`${title} · Signature`)).toBeVisible();
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
 
-  // 5. Converting keeps the package and suggests its price.
+  // 5. Converting: the team picks the package, and its price is suggested.
   await page.getByRole('button', { name: 'Convert to booking' }).click();
   const convert = page.getByRole('dialog', { name: `Convert ${name}` });
-  await expect(convert.locator('select[name=packageId] option:checked')).toHaveText(/Signature/);
+  await convert.locator('select[name=packageId]').selectOption({ label: 'Signature · ₹52,000' });
   await expect(convert.locator('input[name=amount]')).toHaveValue('52000');
   await Promise.all([page.waitForURL(/\/admin\/bookings\/[0-9a-f-]{36}$/), convert.getByRole('button', { name: 'Create booking' }).click()]);
   await expect(page.getByText(`${title} · Signature`).first()).toBeVisible();

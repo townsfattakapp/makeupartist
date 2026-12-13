@@ -37,7 +37,16 @@ export interface ServiceFormInitial {
 let seq = 0;
 const newKey = () => `new-${++seq}`;
 
-export function ServiceForm({ initial, pricesHidden = false }: { initial: ServiceFormInitial; pricesHidden?: boolean }) {
+export function ServiceForm({
+  initial,
+  pricesHidden = false,
+  packagesHidden = false,
+}: {
+  initial: ServiceFormInitial;
+  pricesHidden?: boolean;
+  /** Packages are for the team only (not listed on the website). */
+  packagesHidden?: boolean;
+}) {
   const router = useRouter();
   const [priceType, setPriceType] = React.useState<PriceType>(initial.priceType);
   const [imageUrl, setImageUrl] = React.useState(initial.imageUrl);
@@ -131,7 +140,13 @@ export function ServiceForm({ initial, pricesHidden = false }: { initial: Servic
             options={(Object.keys(PRICE_TYPE_LABELS) as PriceType[]).map((k) => ({ value: k, label: PRICE_TYPE_LABELS[k] }))}
           />
           {priceType !== 'ON_REQUEST' && (
-            <Field label={priceType === 'FIXED' ? 'Price' : 'Starting price'} name="priceFrom" error={fe.priceFrom} hint={cheapest !== null && !pricesHidden ? `Packages are priced, so the site shows “from ${money(cheapest)}”.` : undefined} className="max-w-xs">
+            <Field label={priceType === 'FIXED' ? 'Price' : 'Starting price'} name="priceFrom" error={fe.priceFrom} hint={
+                cheapest !== null && !pricesHidden && !packagesHidden
+                  ? `Packages are priced, so the site shows “from ${money(cheapest)}”.`
+                  : packagesHidden && !pricesHidden
+                    ? 'The website shows this price. Package prices stay with your team.'
+                    : undefined
+              } className="max-w-xs">
               <MoneyInput name="priceFrom" defaultValue={initial.priceFrom ?? ''} />
             </Field>
           )}
@@ -143,7 +158,11 @@ export function ServiceForm({ initial, pricesHidden = false }: { initial: Servic
         id="packages"
         className="scroll-mt-20"
         title="Packages"
-        description="Optional tiers such as Classic, Signature and Luxe. Clients pick one when they book online, and you pick one on enquiries, bookings and quotations."
+        description={
+          packagesHidden
+            ? 'Your own tiers, such as Classic, Signature and Luxe. Only your team sees them: pick one on enquiries, bookings and quotations, and the client sees it in their quotation. The website does not list them (Website → Services).'
+            : 'Optional tiers such as Classic, Signature and Luxe. Clients pick one when they book online, and you pick one on enquiries, bookings and quotations.'
+        }
         actions={
           <Button
             type="button"
@@ -156,7 +175,7 @@ export function ServiceForm({ initial, pricesHidden = false }: { initial: Servic
         }
       >
         {packages.length === 0 ? (
-          <p className="text-sm text-muted">No packages. The service is booked as a single option.</p>
+          <p className="text-sm text-muted">No packages yet. Without them, the service is booked and quoted as a single option.</p>
         ) : (
           <ol className="space-y-4">
             {packages.map((p, i) => (
@@ -179,7 +198,7 @@ export function ServiceForm({ initial, pricesHidden = false }: { initial: Servic
                   <Field label="Name" name={`pkg-name-${p.key}`} required error={fe[`packages.${i}.name`]}>
                     <Input id={`pkg-name-${p.key}`} value={p.name} onChange={(e) => updatePkg(p.key, { name: e.target.value })} maxLength={120} placeholder="Signature" />
                   </Field>
-                  <Field label="Price" name={`pkg-price-${p.key}`} error={fe[`packages.${i}.price`]} hint="Blank = on request">
+                  <Field label="Price" name={`pkg-price-${p.key}`} error={fe[`packages.${i}.price`]} hint={packagesHidden ? 'Blank = set per booking' : 'Blank = on request'}>
                     <MoneyInput id={`pkg-price-${p.key}`} value={p.price} onChange={(e) => updatePkg(p.key, { price: e.target.value })} />
                   </Field>
                   <Field label="Minutes" name={`pkg-dur-${p.key}`} error={fe[`packages.${i}.durationMinutes`]}>

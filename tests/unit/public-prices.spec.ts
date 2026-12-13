@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { publicPolicies, withoutCourseFees, withoutServicePrices } from '@/lib/public-prices';
+import { publicCatalog, publicPolicies, withoutCourseFees, withoutPackages, withoutServicePrices } from '@/lib/public-prices';
 import { overtimeSummary, rescheduleTexts, earlyStartText } from '@/components/site/policy-text';
 import type { PolicySource } from '@/lib/policies';
 
@@ -49,6 +49,45 @@ test('a service loses every amount but keeps its packages and add-ons', () => {
     addons: [{ name: 'Draping', price: null }],
   });
   expect(JSON.stringify(s)).not.toMatch(/15000|18000|1000/);
+});
+
+// "Packages on the website" off: packages are the studio's own tiers. The website gets the
+// service with its own price; the admin's "from" price (the cheapest package) never leaks.
+const BRIDAL = {
+  title: 'Bridal',
+  priceFrom: 18000, // the admin's "from": the cheapest package
+  priceType: 'STARTING_AT' as const,
+  storedPriceFrom: 15000, // the service's own price
+  storedPriceType: 'STARTING_AT' as const,
+  packages: [
+    { name: 'Classic', price: 18000 },
+    { name: 'Signature', price: 25000 },
+  ],
+  addons: [{ name: 'Draping', price: 1000 }],
+};
+
+test('packages for the team only: the website gets the service, its own price, no packages', () => {
+  expect(withoutPackages(BRIDAL)).toEqual({ ...BRIDAL, priceFrom: 15000, priceType: 'STARTING_AT', packages: [] });
+  expect(withoutPackages({ ...BRIDAL, storedPriceFrom: null, storedPriceType: 'ON_REQUEST' as const })).toMatchObject({ priceFrom: null, priceType: 'ON_REQUEST', packages: [] });
+});
+
+test('the two website switches together', () => {
+  const [hiddenBoth] = publicCatalog([BRIDAL], { showPrices: false, showPackages: false });
+  expect(hiddenBoth).toMatchObject({ priceFrom: null, priceType: 'ON_REQUEST', packages: [] });
+  expect(JSON.stringify(hiddenBoth)).not.toMatch(/Classic|Signature|15000|18000|25000/);
+
+  const [pricesOnly] = publicCatalog([BRIDAL], { showPrices: true, showPackages: false });
+  expect(pricesOnly).toMatchObject({ priceFrom: 15000, priceType: 'STARTING_AT', packages: [] });
+  expect(JSON.stringify(pricesOnly)).not.toMatch(/18000|25000/);
+
+  const [packagesOnly] = publicCatalog([BRIDAL], { showPrices: false, showPackages: true });
+  expect(packagesOnly.packages).toEqual([
+    { name: 'Classic', price: null },
+    { name: 'Signature', price: null },
+  ]);
+  expect(packagesOnly.priceFrom).toBeNull();
+
+  expect(publicCatalog([BRIDAL], { showPrices: true, showPackages: true })).toEqual([BRIDAL]);
 });
 
 test('a course loses its fee and every batch fee', () => {

@@ -8,7 +8,7 @@ import { contentEditor } from '../guard';
 import { SectionHeader } from '../SectionHeader';
 import { MoveButtons } from '../MoveButtons';
 import { AddonsPanel } from './AddonsPanel';
-import { PricesSwitch } from './PricesSwitch';
+import { WebsiteSwitches } from './WebsiteSwitches';
 
 export const metadata = { title: 'Services · Website' };
 
@@ -26,7 +26,11 @@ export default async function ServicesAdminPage() {
     <>
       <SectionHeader
         title="Services"
-        description="The services and packages clients can choose when they book. Open a service to add or change its packages. Hidden services stay in your records but are not shown or bookable online."
+        description={
+          settings.showPackages
+            ? 'The services and packages clients can choose when they book. Open a service to add or change its packages. Hidden services stay in your records but are not shown or bookable online.'
+            : 'The services clients can choose when they book. Open a service to add or change its packages, which only your team sees. Hidden services stay in your records but are not shown or bookable online.'
+        }
         actions={
           <LinkButton href="/admin/website/services/new" variant="primary">
             <Plus className="h-4 w-4" /> New service
@@ -34,7 +38,7 @@ export default async function ServicesAdminPage() {
         }
       />
 
-      <PricesSwitch showPrices={settings.showPrices} />
+      <WebsiteSwitches showPrices={settings.showPrices} showPackages={settings.showPackages} />
 
       {services.length === 0 ? (
         <EmptyState title="No services yet" description="Add the services you offer so clients can choose them when booking." action={<LinkButton href="/admin/website/services/new" variant="primary">Add a service</LinkButton>} />

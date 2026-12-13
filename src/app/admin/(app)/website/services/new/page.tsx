@@ -7,11 +7,13 @@ export const metadata = { title: 'New service · Website' };
 
 export default async function NewServicePage() {
   if (!(await contentEditor())) return null;
+  const settings = await loadSettings();
   return (
     <>
       <SectionHeader title="New service" back={{ href: '/admin/website/services', label: 'Services' }} />
       <ServiceForm
-        pricesHidden={!(await loadSettings()).showPrices}
+        pricesHidden={!settings.showPrices}
+        packagesHidden={!settings.showPackages}
         initial={{
           id: null,
           title: '',

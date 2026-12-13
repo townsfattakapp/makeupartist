@@ -50,7 +50,7 @@ export function overtimeSummary(p: StudioPolicies): string | null {
 
 /** Matches overtimeCharge(): past the grace period, all extra time counts, in whole blocks. */
 export function overtimeDetails(p: StudioPolicies): string[] {
-  const out = ['Each service and package includes a set amount of artist time, shown on its page and in your quotation.'];
+  const out = ['Each service includes a set amount of artist time, shown on its page and in your quotation.'];
   if (p.overtimeRate === null) {
     out.push('If you need us for longer, extra time is charged at the rate agreed in your quotation.');
   } else {

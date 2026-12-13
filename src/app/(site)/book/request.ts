@@ -75,6 +75,9 @@ export async function recordBookingRequest(v: BookingRequest): Promise<{ leadId:
   const [settings, services] = await Promise.all([getSettings(), getPublicServices()]);
   const service = services.find((s) => s.id === v.serviceId);
   if (!service) throw new UserError('That service is no longer offered. Please choose another.', { serviceId: 'Choose a service.' });
+  // With no packages on the website (the studio keeps them to itself), a package answer from an
+  // older page is ignored: the team picks the package when they quote.
+  if (!service.packages.length) v = { ...v, packageId: null };
   const pkg = v.packageId && v.packageId !== UNSURE ? service.packages.find((p) => p.id === v.packageId) : undefined;
   if (v.packageId && v.packageId !== UNSURE && !pkg) throw new UserError('That package is no longer offered. Please choose again.', { packageId: 'Choose a package.' });
   const addons = service.addons.filter((a) => v.addonIds.includes(a.id));
