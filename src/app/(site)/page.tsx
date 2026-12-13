@@ -452,8 +452,9 @@ export default async function HomePage() {
       {posts.length > 0 && (
         <section className="border-t border-line py-20 md:py-24" aria-labelledby="ig-heading">
           <div className={ui.container}>
-            <div className="flex items-end justify-between gap-4">
-              <h2 id="ig-heading" className="display text-3xl text-ink md:text-4xl">
+            {/* A long handle wraps instead of pushing the link off a phone screen. */}
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+              <h2 id="ig-heading" className="display min-w-0 text-[1.6rem] [overflow-wrap:anywhere] text-ink sm:text-3xl md:text-4xl">
                 {s.instagramHandle ? `@${s.instagramHandle.replace(/^@/, '')}` : 'Instagram'}
               </h2>
               {ig && (
