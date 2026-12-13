@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, Loader2 } from 'lucide-react';
 import { submitAcademyApplication } from '@/app/(site)/academy/actions';
 import { cn } from '@/lib/cn';
+import { glassMotion } from '@/components/site/styles';
 import { whatsappLink } from '@/lib/format';
 import {
   EXPERIENCE_LEVELS,
@@ -351,7 +352,7 @@ export function ApplyForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-[15px] font-medium text-bg transition-colors hover:bg-ink-2 disabled:opacity-70 sm:w-auto"
+          className={`glass-btn glass-btn-tint ${glassMotion} inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-8 text-[15px] font-medium disabled:opacity-70 disabled:active:scale-100 sm:w-auto`}
         >
           {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {interestOnly ? 'Register my interest' : 'Send my application'}
@@ -539,11 +540,11 @@ function Confirmation({
 
       <div className="mt-10 flex flex-wrap gap-3">
         {wa && (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-bg hover:bg-ink-2">
+          <a href={wa} target="_blank" rel="noopener noreferrer" className={`glass-btn glass-btn-tint ${glassMotion} inline-flex h-12 items-center rounded-full px-6 text-[15px] font-medium`}>
             Message us on WhatsApp
           </a>
         )}
-        <Link href="/portfolio" className="inline-flex h-12 items-center rounded-full border border-line-strong px-6 text-[15px] text-ink hover:bg-surface-2">
+        <Link href="/portfolio" className={`glass-btn glass-btn-clear ${glassMotion} inline-flex h-12 items-center rounded-full px-6 text-[15px]`}>
           See the portfolio
         </Link>
       </div>

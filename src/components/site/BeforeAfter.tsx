@@ -19,7 +19,7 @@ export function BeforeAfter({ before, after, title }: { before: string; after: s
           <Image src={before} alt={`${title}: before`} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
         </div>
         <div className="pointer-events-none absolute inset-y-0 w-px bg-bg/90" style={{ left: `${pos}%` }} aria-hidden>
-          <span className="absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-bg text-ink shadow-md">
+          <span className="glass-btn glass-btn-chip absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full">
             <ChevronsLeftRight className="h-4 w-4" strokeWidth={1.5} />
           </span>
         </div>

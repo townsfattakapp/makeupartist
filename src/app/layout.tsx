@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Newsreader } from 'next/font/google';
 import './globals.css';
+import { SiteThemeScript } from '@/components/site/SiteThemeScript';
 
 // Newsreader keeps visible strokes at every size (Bodoni's hairlines vanished on
 // ordinary screens); the opsz axis tunes contrast for headline vs. small sizes.
@@ -33,6 +34,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Applies the public site's light/dark choice before the first paint (no flash). */}
+        <SiteThemeScript />
+      </head>
       <body className="min-h-dvh bg-bg text-ink">{children}</body>
     </html>
   );

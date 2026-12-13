@@ -35,7 +35,7 @@ export function Gallery({ images, priority = false }: { images: GalleryImage[]; 
         aria-label={`View larger: ${lead.alt}`}
       >
         <Image src={lead.src} alt={lead.alt} fill priority={priority} sizes="(min-width: 1024px) 55vw, 100vw" className={`object-cover ${ui.zoomImg}`} />
-        <span className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-bg/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="glass-btn glass-btn-chip absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <Expand className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </span>
       </button>
@@ -115,7 +115,7 @@ function Lightbox({ images, index, onIndex, onClose }: { images: GalleryImage[];
       role="dialog"
       aria-modal="true"
       aria-label="Photo viewer"
-      className="fixed inset-0 z-[90] flex flex-col bg-[#14110f]/96 text-[#f3eee8]"
+      className="fixed inset-0 z-[90] flex flex-col bg-[#170b0e]/96 text-[#f3eee8]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -124,7 +124,7 @@ function Lightbox({ images, index, onIndex, onClose }: { images: GalleryImage[];
         <p className="text-[0.8rem] tracking-[0.14em] text-[#bdb2a6] uppercase" aria-live="polite">
           {many ? `${index + 1} / ${images.length}` : ''}
         </p>
-        <button type="button" data-close onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10" aria-label="Close photo viewer">
+        <button type="button" data-close onClick={onClose} className={`glass-btn glass-btn-band ${ui.glassMotion} flex h-11 w-11 items-center justify-center rounded-full`} aria-label="Close photo viewer">
           <X className="h-5 w-5" strokeWidth={1.5} />
         </button>
       </div>
@@ -133,11 +133,11 @@ function Lightbox({ images, index, onIndex, onClose }: { images: GalleryImage[];
       </div>
       {many && (
         <div className="flex items-center justify-center gap-4 px-4 pt-2 pb-6">
-          <button type="button" onClick={() => onIndex((index - 1 + images.length) % images.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 hover:bg-white/10" aria-label="Previous photo">
+          <button type="button" onClick={() => onIndex((index - 1 + images.length) % images.length)} className={`glass-btn glass-btn-band ${ui.glassMotion} flex h-11 w-11 items-center justify-center rounded-full`} aria-label="Previous photo">
             <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
           </button>
           <p className="max-w-[60vw] truncate text-center text-[0.85rem] text-[#bdb2a6]">{img.alt}</p>
-          <button type="button" onClick={() => onIndex((index + 1) % images.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 hover:bg-white/10" aria-label="Next photo">
+          <button type="button" onClick={() => onIndex((index + 1) % images.length)} className={`glass-btn glass-btn-band ${ui.glassMotion} flex h-11 w-11 items-center justify-center rounded-full`} aria-label="Next photo">
             <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
           </button>
         </div>

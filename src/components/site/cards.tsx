@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { Look, Service } from '@/lib/server/domain/content';
 import { cn } from '@/lib/cn';
 import { durationLabel, priceLabel } from './lib';
+import { InkBlossom } from './florals';
 import * as ui from './styles';
 
 export function LookCard({ look, sizes, aspect = 'aspect-[4/5]', priority }: { look: Look; sizes: string; aspect?: string; priority?: boolean }) {
@@ -50,11 +51,15 @@ export function ServiceCard({ service, sizes }: { service: Service; sizes: strin
 /** Page opening used on inner pages: eyebrow, large display title, optional lede. */
 export function PageIntro({ eyebrow, title, lede, children }: { eyebrow?: string; title: string; lede?: string; children?: React.ReactNode }) {
   return (
-    <section className={`${ui.container} pt-14 pb-10 md:pt-24 md:pb-16`}>
-      {eyebrow && <p className="eyebrow animate-fade-up">{eyebrow}</p>}
-      <h1 className="display animate-fade-up mt-4 max-w-4xl text-[2.8rem] text-ink sm:text-6xl md:text-7xl">{title}</h1>
-      {lede && <p className="animate-fade-up mt-6 max-w-2xl text-[1.05rem] leading-relaxed text-ink-2 md:text-[1.15rem]">{lede}</p>}
-      {children}
+    <section className={`${ui.container} relative pt-14 pb-10 md:pt-24 md:pb-16`}>
+      <InkBlossom
+        id="intro-blossom"
+        className="pointer-events-none absolute -top-4 right-0 h-40 w-40 opacity-60 sm:h-56 sm:w-56 md:-top-6 md:h-[340px] md:w-[340px] md:opacity-75"
+      />
+      {eyebrow && <p className="eyebrow animate-fade-up relative">{eyebrow}</p>}
+      <h1 className="display animate-fade-up relative mt-4 max-w-4xl text-[2.8rem] text-ink sm:text-6xl md:text-7xl">{title}</h1>
+      {lede && <p className="animate-fade-up relative mt-6 max-w-2xl text-[1.05rem] leading-relaxed text-ink-2 md:text-[1.15rem]">{lede}</p>}
+      {children && <div className="relative">{children}</div>}
     </section>
   );
 }

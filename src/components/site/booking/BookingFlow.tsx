@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, Loader2, Minus, Plus } from 'lucide-react';
 import { submitBookingRequest } from '@/app/(site)/book/actions';
 import { cn } from '@/lib/cn';
+import { glassMotion } from '@/components/site/styles';
 import { formatDate, formatTime, money, whatsappLink } from '@/lib/format';
 import { DatePicker } from './DatePicker';
 import {
@@ -498,7 +499,7 @@ export function BookingFlow({
             <button
               type="submit"
               disabled={pending || !hydrated}
-              className="inline-flex h-12 min-w-[9.5rem] items-center justify-center gap-2 rounded-full bg-ink px-7 text-[15px] font-medium text-bg transition-colors hover:bg-ink-2 disabled:opacity-60"
+              className={`glass-btn glass-btn-tint ${glassMotion} inline-flex h-12 min-w-[9.5rem] items-center justify-center gap-2 rounded-full px-7 text-[15px] font-medium disabled:opacity-60 disabled:active:scale-100`}
             >
               {current.id === 'review' ? (
                 pending ? (
@@ -1146,11 +1147,11 @@ function Confirmation({
 
       <div className="mt-10 flex flex-wrap gap-3">
         {wa && (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-bg hover:bg-ink-2">
+          <a href={wa} target="_blank" rel="noopener noreferrer" className={`glass-btn glass-btn-tint ${glassMotion} inline-flex h-12 items-center rounded-full px-6 text-[15px] font-medium`}>
             Message us on WhatsApp
           </a>
         )}
-        <Link href="/portfolio" className="inline-flex h-12 items-center rounded-full border border-line-strong px-6 text-[15px] text-ink hover:bg-surface-2">
+        <Link href="/portfolio" className={`glass-btn glass-btn-clear ${glassMotion} inline-flex h-12 items-center rounded-full px-6 text-[15px]`}>
           See the portfolio
         </Link>
         <Link href="/" className="inline-flex h-12 items-center rounded-full px-4 text-[15px] text-ink-2 hover:text-ink">

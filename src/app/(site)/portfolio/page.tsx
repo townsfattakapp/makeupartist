@@ -54,8 +54,9 @@ export default async function PortfolioPage({ searchParams }: Props) {
                   aria-current={current ? 'page' : undefined}
                   scroll={false}
                   className={cn(
-                    'rounded-full border px-4 py-1.5 text-[0.86rem] transition-colors',
-                    current ? 'border-ink bg-ink text-bg' : 'border-line-strong text-ink-2 hover:border-ink hover:text-ink',
+                    'glass-btn rounded-full px-4 py-1.5 text-[0.86rem]',
+                    ui.glassMotion,
+                    current ? 'glass-btn-tint' : 'glass-btn-clear text-ink-2 hover:text-ink',
                   )}
                 >
                   {c.name}

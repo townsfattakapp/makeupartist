@@ -4,18 +4,19 @@ import { whatsappLink } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { FacebookIcon, InstagramIcon, WhatsAppIcon, YouTubeIcon } from './icons';
 import { instagramUrl, listSentence, telHref, workingDaysLabel } from './lib';
+import { InkBlossom } from './florals';
 import * as ui from './styles';
 
-// Footer on charcoal. Every value comes from settings; a column or line with nothing to show is
-// left out rather than filled in. Colours on #1f1a17: headings #a89c8f (6.3:1), body #c9bfb3
-// (9.8:1), links #ece5db (14:1).
+// Footer on deep wine (--band-2, the same in both themes' spirit: light text on a dark ground).
+// Every value comes from settings; a column or line with nothing to show is left out rather than
+// filled in. Text uses the band tokens: headings --band-muted, body --band-ink-2, links --band-ink.
 
 /** A footer link: a 44px tap target on phones, with the underline drawn under the text only. */
 // Top-aligned with fixed padding (10 + 24 + 10 = 44px), so a link that wraps lines up with its neighbours' first line.
-const rowLink = 'group inline-flex min-h-11 items-start py-2.5 text-[15px] leading-6 text-[#ece5db] hover:text-white lg:min-h-0 lg:py-1.5';
+const rowLink = 'group inline-flex min-h-11 items-start py-2.5 text-[15px] leading-6 text-band-ink hover:text-band-accent lg:min-h-0 lg:py-1.5';
 const underline =
   'bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 group-hover:bg-[length:100%_1px] group-focus-visible:bg-[length:100%_1px]';
-const heading = 'text-[0.8125rem] font-medium tracking-[0.14em] text-[#a89c8f] uppercase';
+const heading = 'text-[0.8125rem] font-medium tracking-[0.14em] text-band-muted uppercase';
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
 
 function FooterLink({ href, children, external }: { href: string; children: React.ReactNode; external?: boolean }) {
@@ -75,16 +76,21 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
   const columnCount = 2 + (hasContact ? 1 : 0) + (hasBookings ? 1 : 0);
 
   return (
-    <footer className="bg-ink text-[#c9bfb3]">
-      <div className={cn(ui.container, 'grid gap-12 pt-16 pb-12 lg:grid-cols-12 lg:gap-10 lg:pt-20 lg:pb-16')}>
+    <footer className="relative overflow-hidden bg-band-2 text-band-ink-2">
+      <InkBlossom
+        id="footer-blossom"
+        wash={false}
+        className="pointer-events-none absolute -top-16 -right-24 hidden h-[420px] w-[420px] opacity-30 [--floral-line:var(--band-accent)] [--petal-tint:transparent] md:block"
+      />
+      <div className={cn(ui.container, 'relative grid gap-12 pt-16 pb-12 lg:grid-cols-12 lg:gap-10 lg:pt-20 lg:pb-16')}>
         {/* Brand */}
         <div className="lg:col-span-4 lg:pr-6">
-          <p className="display text-[2.5rem] leading-[1.05] text-[#f8f4ee] md:text-5xl">{s.studioName}</p>
-          {s.tagline && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-[#c9bfb3]">{s.tagline}</p>}
+          <p className="display text-[2.5rem] leading-[1.05] text-band-ink md:text-5xl">{s.studioName}</p>
+          {s.tagline && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-band-ink-2">{s.tagline}</p>}
           {s.responseTimeHours > 0 && (
-            <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#a89c8f]">Booking requests are answered within {s.responseTimeHours} hours.</p>
+            <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-band-muted">Booking requests are answered within {s.responseTimeHours} hours.</p>
           )}
-          <Link href="/book" className={cn(ui.btnLight, 'mt-7')}>
+          <Link href="/book" className={cn(ui.btnOnBand, 'mt-7')}>
             Check your date
           </Link>
           {social.length > 0 && (
@@ -95,7 +101,7 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
                     href={x.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-[#ece5db] transition-colors hover:bg-white/[0.06] hover:text-white"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-band-ink transition-colors hover:bg-band-line hover:text-band-accent"
                     aria-label={`${x.label} (opens in a new tab)`}
                   >
                     {x.icon}
@@ -150,7 +156,7 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
                   </li>
                 )}
               </ul>
-              {place && <address className="mt-3 lg:mt-1.5 text-[15px] leading-relaxed text-[#c9bfb3] not-italic">{place}</address>}
+              {place && <address className="mt-3 lg:mt-1.5 text-[15px] leading-relaxed text-band-ink-2 not-italic">{place}</address>}
               {s.mapUrl && (
                 <FooterLink href={s.mapUrl} external>
                   Get directions
@@ -164,14 +170,14 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
               <dl className="space-y-4 text-[15px] leading-relaxed lg:pt-1.5">
                 {days && (
                   <div>
-                    <dt className="text-[14px] text-[#a89c8f]">Booking days</dt>
-                    <dd className="mt-0.5 text-[#ece5db]">{days}</dd>
+                    <dt className="text-[14px] text-band-muted">Booking days</dt>
+                    <dd className="mt-0.5 text-band-ink">{days}</dd>
                   </div>
                 )}
                 {areas.length > 0 && (
                   <div>
-                    <dt className="text-[14px] text-[#a89c8f]">We travel to</dt>
-                    <dd className="mt-0.5 text-[#ece5db]">{listSentence(areas)}</dd>
+                    <dt className="text-[14px] text-band-muted">We travel to</dt>
+                    <dd className="mt-0.5 text-band-ink">{listSentence(areas)}</dd>
                   </div>
                 )}
               </dl>
@@ -186,7 +192,7 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
                 </li>
               ))}
               <li className="mt-2 lg:mt-3">
-                <Link href="/admin/login" rel="nofollow" className={cn(rowLink, 'text-[14px] text-[#a89c8f] hover:text-[#ece5db]')}>
+                <Link href="/admin/login" rel="nofollow" className={cn(rowLink, 'text-[14px] text-band-muted hover:text-band-ink')}>
                   <span className={underline}>Staff login</span>
                 </Link>
               </li>
@@ -196,11 +202,11 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
       </div>
 
       {/* With a floating WhatsApp button on the page, extra room at the bottom keeps it off the last line. */}
-      <div className="border-t border-white/10">
+      <div className="relative border-t border-band-line">
         <div
           className={cn(
             ui.container,
-            'flex flex-col gap-3 pt-6 text-[14px] leading-relaxed text-[#a89c8f] lg:flex-row lg:items-baseline lg:justify-between lg:gap-8',
+            'flex flex-col gap-3 pt-6 text-[14px] leading-relaxed text-band-muted lg:flex-row lg:items-baseline lg:justify-between lg:gap-8',
             wa ? 'pb-[5.5rem] min-[1360px]:pb-7' : 'pb-7',
           )}
         >
@@ -214,7 +220,7 @@ export function SiteFooter({ settings: s, academy = false }: { settings: StudioS
               href="https://www.evolw.in"
               target="_blank"
               rel="noopener"
-              className="group mt-1 flex min-h-11 w-fit items-center text-[#ece5db] hover:text-white lg:mt-0 lg:inline lg:min-h-0"
+              className="group mt-1 flex min-h-11 w-fit items-center text-band-ink hover:text-band-accent lg:mt-0 lg:inline lg:min-h-0"
             >
               <span className={underline}>www.evolw.in</span>
               {NEW_TAB}
