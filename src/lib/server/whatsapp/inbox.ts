@@ -26,7 +26,8 @@ export interface Conversation {
   unseen: number;
 }
 
-export async function listConversations(f: { q?: string; limit?: number } = {}): Promise<Conversation[]> {
+/** Conversations, newest first (as in WhatsApp). `unreadOnly` keeps those with client messages not yet seen. */
+export async function listConversations(f: { q?: string; limit?: number; unreadOnly?: boolean } = {}): Promise<Conversation[]> {
   const q = f.q?.trim() ? `%${f.q.trim().toLowerCase()}%` : null;
   const digits = f.q?.replace(/\D/g, '') ?? '';
   const rows = await many(
@@ -45,10 +46,11 @@ export async function listConversations(f: { q?: string; limit?: number } = {}):
        LEFT JOIN LATERAL (SELECT id, name FROM customers WHERE deleted_at IS NULL AND phone_normalized = last.phone ORDER BY updated_at DESC LIMIT 1) wc ON true
        LEFT JOIN LATERAL (SELECT id, name FROM leads WHERE deleted_at IS NULL AND phone_normalized = last.phone ORDER BY created_at DESC LIMIT 1) wl ON true
        LEFT JOIN LATERAL (SELECT id, name FROM academy_applications WHERE deleted_at IS NULL AND whatsapp_normalized = last.phone ORDER BY created_at DESC LIMIT 1) wa ON true
-      WHERE $1::text IS NULL OR lower(COALESCE(wc.name, wl.name, wa.name, '')) LIKE $1 OR ($3::text <> '' AND last.phone LIKE '%' || $3 || '%')
-      ORDER BY (COALESCE(u.n, 0) > 0) DESC, last.created_at DESC
+      WHERE ($1::text IS NULL OR lower(COALESCE(wc.name, wl.name, wa.name, '')) LIKE $1 OR ($3::text <> '' AND last.phone LIKE '%' || $3 || '%'))
+        AND (NOT $4::boolean OR COALESCE(u.n, 0) > 0)
+      ORDER BY last.created_at DESC
       LIMIT $2`,
-    [q, f.limit ?? 80, digits.length >= 3 ? digits : ''],
+    [q, f.limit ?? 80, digits.length >= 3 ? digits : '', !!f.unreadOnly],
   );
   return rows.map((r) => ({
     phone: r.phone,

@@ -7,11 +7,13 @@ import { getThread, listConversations, listReady, messageCounts } from '@/lib/se
 import { whatsappConfig } from '@/lib/server/whatsapp/config';
 import { catchUpMessages } from '@/lib/server/whatsapp/catch-up';
 import { MESSAGE_STATUS_LABELS } from '@/lib/constants';
-import { formatDateTime, normalizePhone, relativeTime } from '@/lib/format';
+import { formatDateTime, formatPhone, initials, listTime, normalizePhone } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import { Badge, EmptyState, NoAccess, PageHeader, Panel, Tabs } from '@/components/admin/primitives';
+import { AlertCircle, Check, CheckCheck, Clock, ExternalLink, Info, MessagesSquare, Phone, Search, X } from 'lucide-react';
+import { Badge, EmptyState, NoAccess, PageHeader, Tabs } from '@/components/admin/primitives';
+import type { SessionUser } from '@/lib/server/auth/session';
 import { TemplateEditor } from './TemplateEditor';
-import { MessageClient } from './MessageClient';
+import { NewConversation } from './NewConversation';
 import { ThreadView } from './ThreadView';
 import { ReadyList } from './ReadyList';
 
@@ -39,16 +41,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         title="Messages"
         description={
           api.canSend
-            ? 'WhatsApp conversations with clients. Booking messages go out automatically to clients who agreed to updates; anything that needs a person waits in “Ready to send”.'
-            : 'WhatsApp messages with clients. The WhatsApp Business API is not connected, so messages open in WhatsApp on your phone or computer and you send them.'
+            ? 'WhatsApp messages with your clients. Booking messages go out on their own; anything that needs you waits in “Ready to send”.'
+            : 'WhatsApp messages with your clients, kept in one place.'
         }
         actions={
           <>
-            {userCan(user, 'settings.manage') && (
-              <Link href="/admin/settings/integrations" className="text-[13px] text-accent-ink hover:underline">
-                {api.canSend ? 'WhatsApp connected' : 'Connect WhatsApp'}
-              </Link>
-            )}
+            <ConnectionStatus connected={api.canSend} canManage={userCan(user, 'settings.manage')} />
             {tab === 'templates' && canManage ? <NewTemplate /> : null}
           </>
         }
@@ -62,7 +60,17 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           count: t === 'inbox' && counts.unread ? counts.unread : t === 'ready' && counts.ready ? counts.ready : undefined,
         }))}
       />
-      {tab === 'inbox' && <Inbox q={sp.q} phone={sp.phone} apiConnected={api.canSend} receiving={api.canReceive} />}
+      {tab === 'inbox' && (
+        <Inbox
+          q={sp.q}
+          phone={sp.phone}
+          unreadOnly={sp.show === 'unread'}
+          unreadCount={counts.unread}
+          apiConnected={api.canSend}
+          receiving={api.canReceive}
+          user={user}
+        />
+      )}
       {tab === 'ready' && <Ready apiConnected={api.canSend} />}
       {tab === 'log' && <Log q={sp.q} />}
       {tab === 'templates' && <Templates canManage={canManage} apiConnected={api.canSend} />}
@@ -108,77 +116,273 @@ function sampleVars(studioName: string): Record<string, string> {
 
 // ---- Inbox --------------------------------------------------------------------------
 
-async function Inbox({ q, phone: rawPhone, apiConnected, receiving }: { q?: string; phone?: string; apiConnected: boolean; receiving: boolean }) {
+/** Whether messages go out from the studio number, or open in WhatsApp on this device. */
+function ConnectionStatus({ connected, canManage }: { connected: boolean; canManage: boolean }) {
+  const text = connected ? 'Studio number connected' : 'Messages open in WhatsApp';
+  const cls = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-1 text-[12px] text-ink-2';
+  const dot = <span className={cn('h-2 w-2 rounded-full', connected ? 'bg-ok' : 'bg-line-strong')} aria-hidden />;
+  if (!canManage) {
+    return (
+      <span className={cls}>
+        {dot}
+        {text}
+      </span>
+    );
+  }
+  return (
+    <Link href="/admin/settings/integrations" className={cn(cls, 'hover:border-line-strong hover:text-ink')} title={connected ? 'WhatsApp settings' : 'Connect the studio’s WhatsApp number'}>
+      {dot}
+      {text}
+      {!connected && <span className="text-accent-ink">· Connect</span>}
+    </Link>
+  );
+}
+
+const inboxHref = (o: { q?: string; unreadOnly?: boolean; phone?: string }) => {
+  const p = new URLSearchParams({ tab: 'inbox' });
+  if (o.unreadOnly) p.set('show', 'unread');
+  if (o.q) p.set('q', o.q);
+  if (o.phone) p.set('phone', o.phone);
+  return `/admin/messages?${p}`;
+};
+
+function LastStatus({ status }: { status: string }) {
+  const cls = 'h-3.5 w-3.5 shrink-0';
+  const label = MESSAGE_STATUS_LABELS[status as keyof typeof MESSAGE_STATUS_LABELS] ?? status;
+  const icon =
+    status === 'READ' ? (
+      <CheckCheck className={cn(cls, 'text-info')} />
+    ) : status === 'DELIVERED' ? (
+      <CheckCheck className={cls} />
+    ) : status === 'SENT' ? (
+      <Check className={cls} />
+    ) : status === 'FAILED' ? (
+      <AlertCircle className={cn(cls, 'text-bad')} />
+    ) : status === 'PREPARED' ? (
+      <ExternalLink className={cls} />
+    ) : (
+      <Clock className={cls} />
+    );
+  return (
+    <span className="inline-flex text-muted" title={label}>
+      {icon}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+async function Inbox({
+  q,
+  phone: rawPhone,
+  unreadOnly,
+  unreadCount,
+  apiConnected,
+  receiving,
+  user,
+}: {
+  q?: string;
+  phone?: string;
+  unreadOnly: boolean;
+  unreadCount: number;
+  apiConnected: boolean;
+  receiving: boolean;
+  user: SessionUser;
+}) {
   const phone = normalizePhone(rawPhone);
-  const [conversations, thread] = await Promise.all([listConversations({ q }), phone ? getThread(phone) : Promise.resolve(null)]);
-  const templates = thread
-    ? await (async () => {
-        const [all, ctx] = await Promise.all([listTemplates(true), messageContext({ customerId: thread.customerId, leadId: thread.leadId, academyApplicationId: thread.academyApplicationId })]);
-        return all.filter((t) => t.channel === 'WHATSAPP').map((t) => ({ key: t.key, name: t.name, body: renderTemplate(t.body, ctx.vars), approved: !!t.waTemplateName }));
-      })()
+  const [conversations, thread] = await Promise.all([listConversations({ q, unreadOnly }), phone ? getThread(phone) : Promise.resolve(null)]);
+  const [allTemplates, ctx] = thread
+    ? await Promise.all([listTemplates(), messageContext({ customerId: thread.customerId, leadId: thread.leadId, academyApplicationId: thread.academyApplicationId })])
+    : [[], null];
+  // Active WhatsApp templates, filled in from this person's record, for the reply box.
+  const templates = ctx
+    ? allTemplates
+        .filter((t) => t.isActive && t.channel === 'WHATSAPP')
+        .map((t) => ({ key: t.key, name: t.name, body: renderTemplate(t.body, ctx.vars), approved: !!t.waTemplateName }))
     : [];
+  // Names for the template keys shown in the conversation (inactive templates included).
+  const templateNames: Record<string, string> = Object.fromEntries(allTemplates.map((t) => [t.key, t.name]));
+  const canSearchClients = userCan(user, 'customers.view');
+  const canConnect = userCan(user, 'settings.manage');
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
-      <div className={cn('min-w-0 space-y-4', thread && 'hidden lg:block')}>
-        <form className="flex gap-2" action="/admin/messages">
-          <input type="hidden" name="tab" value="inbox" />
-          <input name="q" defaultValue={q} placeholder="Search name or number" aria-label="Search conversations" className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm" />
-          <button className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-bg">Search</button>
-        </form>
-        {conversations.length === 0 ? (
-          <EmptyState
-            title={q ? 'No conversations match' : 'No conversations yet'}
-            description={
-              q
-                ? 'Try a different name or number.'
-                : receiving
-                  ? 'Client messages to the studio’s WhatsApp number appear here, along with everything the team sends.'
-                  : 'Messages the team sends appear here. Connect the WhatsApp Business API to receive client replies too.'
-            }
-          />
-        ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-            {conversations.map((c) => (
-              <li key={c.phone}>
-                <Link
-                  href={`/admin/messages?tab=inbox&phone=${c.phone}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
-                  className={cn('block px-4 py-3 hover:bg-surface-2', phone === c.phone && 'bg-surface-2')}
-                  aria-current={phone === c.phone ? 'page' : undefined}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className={cn('truncate text-sm', c.unseen ? 'font-semibold text-ink' : 'font-medium text-ink')}>{c.name ?? `+${c.phone}`}</p>
-                    <span className="shrink-0 text-[12px] text-muted">{relativeTime(c.lastAt)}</span>
-                  </div>
-                  <div className="mt-0.5 flex items-center justify-between gap-3">
-                    <p className="line-clamp-1 text-[13px] text-ink-2">
-                      {c.lastDirection === 'OUT' && <span className="text-muted">You: </span>}
-                      {c.lastBody}
-                    </p>
-                    {c.unseen > 0 && (
-                      <span className="tabular flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ink px-1.5 text-[12px] font-semibold text-bg">{c.unseen}</span>
-                    )}
-                  </div>
+    <div
+      className={cn(
+        'overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface lg:grid lg:h-[calc(100dvh-16.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]',
+        // On phones an open conversation takes the whole screen between the top bar and the bottom tabs.
+        thread &&
+          'max-lg:fixed max-lg:inset-x-0 max-lg:top-14 max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:flex max-lg:flex-col max-lg:rounded-none max-lg:border-0',
+      )}
+    >
+      <aside className={cn('flex min-h-0 flex-col lg:border-r lg:border-line', thread && 'max-lg:hidden')} aria-label="Conversations">
+        <div className="space-y-3 border-b border-line p-3">
+          <div className="flex items-center gap-2">
+            <form action="/admin/messages" role="search" className="relative min-w-0 flex-1">
+              <input type="hidden" name="tab" value="inbox" />
+              {unreadOnly && <input type="hidden" name="show" value="unread" />}
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                name="q"
+                type="search"
+                defaultValue={q}
+                placeholder="Search name or number"
+                aria-label="Search conversations"
+                className="h-9 w-full rounded-lg border border-line bg-surface-2/50 pr-8 pl-8 text-sm placeholder:text-muted focus:bg-surface"
+              />
+              {q && (
+                <Link href={inboxHref({ unreadOnly })} className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1 text-muted hover:text-ink" aria-label="Clear search">
+                  <X className="h-4 w-4" />
                 </Link>
-              </li>
+              )}
+            </form>
+            <NewConversation canSearchClients={canSearchClients} label="New" />
+          </div>
+          <nav className="flex gap-1" aria-label="Show">
+            {[
+              { key: 'all', label: 'All', active: !unreadOnly, href: inboxHref({ q }) },
+              { key: 'unread', label: 'Unread', active: unreadOnly, href: inboxHref({ q, unreadOnly: true }), count: unreadCount },
+            ].map((f) => (
+              <Link
+                key={f.key}
+                href={f.href}
+                aria-current={f.active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] transition-colors',
+                  f.active ? 'bg-ink text-bg' : 'text-muted hover:bg-surface-2 hover:text-ink',
+                )}
+              >
+                {f.label}
+                {!!f.count && <span className={cn('tabular text-[12px]', f.active ? 'text-bg/80' : 'text-ink')}>{f.count}</span>}
+              </Link>
             ))}
-          </ul>
+          </nav>
+        </div>
+
+        {!receiving && (
+          <p className="flex gap-2 border-b border-line bg-surface-2/50 px-4 py-2.5 text-[12px] leading-relaxed text-muted">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>
+              Client replies arrive in WhatsApp on your phone, not here.
+              {canConnect && (
+                <>
+                  {' '}
+                  <Link href="/admin/settings/integrations" className="text-accent-ink hover:underline">
+                    Connect the studio number
+                  </Link>{' '}
+                  to see them here.
+                </>
+              )}
+            </span>
+          </p>
         )}
-        <Panel title="Message a client" description={apiConnected ? 'Send from the studio number, or open WhatsApp.' : 'Opens WhatsApp with a template filled in from their record.'}>
-          <MessageClient />
-        </Panel>
-      </div>
-      <div className={cn('min-w-0', !thread && 'hidden lg:block')}>
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {conversations.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <p className="text-[15px] font-medium text-ink">{q ? 'No conversations match' : unreadOnly ? 'Nothing unread' : 'No conversations yet'}</p>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-muted">
+                {q
+                  ? 'Try a different name or number.'
+                  : unreadOnly
+                    ? 'You are all caught up.'
+                    : receiving
+                      ? 'Messages to the studio’s WhatsApp number appear here, along with everything the team sends.'
+                      : 'When you message a client from here, the conversation is kept in this list.'}
+              </p>
+              {!q && !unreadOnly && (
+                <div className="mt-4">
+                  <NewConversation canSearchClients={canSearchClients} label="Message a client" variant="secondary" />
+                </div>
+              )}
+            </div>
+          ) : (
+            <ul className="divide-y divide-line">
+              {conversations.map((c) => {
+                const active = phone === c.phone;
+                const name = c.name ?? formatPhone(c.phone);
+                return (
+                  <li key={c.phone}>
+                    <Link
+                      href={inboxHref({ q, unreadOnly, phone: c.phone })}
+                      className={cn('relative flex gap-3 px-4 py-3 transition-colors hover:bg-surface-2/70', active && 'bg-surface-2')}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-ink" aria-hidden />}
+                      <span
+                        className={cn(
+                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px] font-medium',
+                          c.name ? 'bg-accent-soft text-accent-ink' : 'bg-surface-2 text-muted',
+                        )}
+                        aria-hidden
+                      >
+                        {c.name ? initials(c.name) || '?' : <Phone className="h-4 w-4" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className={cn('truncate text-[14px] text-ink', c.unseen ? 'font-semibold' : 'font-medium', !c.name && 'tabular')}>{name}</span>
+                          <time dateTime={c.lastAt} className={cn('shrink-0 text-[12px]', c.unseen ? 'font-medium text-ink' : 'text-muted')}>
+                            {listTime(c.lastAt)}
+                          </time>
+                        </span>
+                        <span className="mt-0.5 flex items-center justify-between gap-2">
+                          <span className={cn('flex min-w-0 items-center gap-1 text-[13px]', c.unseen ? 'text-ink' : 'text-muted')}>
+                            {c.lastDirection === 'OUT' && <LastStatus status={c.lastStatus} />}
+                            <span className="truncate">
+                              {c.lastDirection === 'OUT' && 'You: '}
+                              {c.lastBody}
+                            </span>
+                          </span>
+                          {c.unseen > 0 && (
+                            <span className="tabular flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-semibold text-bg">
+                              <span className="sr-only">Unread: </span>
+                              {c.unseen}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </aside>
+
+      <div className={cn('flex min-h-0 flex-1 flex-col', !thread && 'max-lg:hidden')}>
         {thread ? (
           <ThreadView
             key={thread.phone}
-            thread={{ ...thread, messages: thread.messages.map((m) => ({ ...m, statusLabel: MESSAGE_STATUS_LABELS[m.status] ?? m.status })) }}
+            thread={{
+              ...thread,
+              phoneLabel: formatPhone(thread.phone),
+              messages: thread.messages.map((m) => ({
+                ...m,
+                statusLabel: MESSAGE_STATUS_LABELS[m.status] ?? m.status,
+                templateName: m.templateKey ? (templateNames[m.templateKey] ?? null) : null,
+                about: m.bookingId
+                  ? { label: m.bookingReference ?? 'Booking', href: `/admin/bookings/${m.bookingId}` }
+                  : m.projectId
+                    ? { label: m.projectReference ?? 'Project', href: `/admin/projects/${m.projectId}` }
+                    : m.leadId && m.leadReference
+                      ? { label: m.leadReference, href: `/admin/leads/${m.leadId}` }
+                      : null,
+              })),
+            }}
             apiConnected={apiConnected}
             templates={templates}
-            backHref={`/admin/messages?tab=inbox${q ? `&q=${encodeURIComponent(q)}` : ''}`}
+            backHref={inboxHref({ q, unreadOnly })}
           />
         ) : (
-          <EmptyState title="Choose a conversation" description="Pick a client on the left to see the whole conversation and reply." className="h-full min-h-64" />
+          <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-muted" aria-hidden>
+              <MessagesSquare className="h-6 w-6" />
+            </span>
+            <p className="mt-3 text-[15px] font-medium text-ink">Choose a conversation</p>
+            <p className="mt-1 max-w-xs text-sm text-muted">Pick someone on the left to see your messages and write to them, or start a new message.</p>
+            <div className="mt-4">
+              <NewConversation canSearchClients={canSearchClients} label="New message" variant="secondary" />
+            </div>
+          </div>
         )}
       </div>
     </div>

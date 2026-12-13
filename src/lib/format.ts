@@ -179,3 +179,42 @@ export function slugify(input: string): string {
 export function isUuid(v: string | null | undefined): v is string {
   return !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 }
+
+/** '919829228473' → '+91 98292 28473'. Other numbers get a leading '+'. */
+export function formatPhone(phone: string | null | undefined): string {
+  const d = normalizePhone(phone);
+  if (!d) return phone ?? '';
+  if (d.length === 12 && d.startsWith('91')) return `+91 ${d.slice(2, 7)} ${d.slice(7)}`;
+  return `+${d}`;
+}
+
+/** The studio-local calendar day of a moment, as 'YYYY-MM-DD'. */
+export function studioDay(ts: string | Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: STUDIO_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts));
+}
+
+/** '12:07 am' in the studio's timezone. */
+export function clockTime(ts: string | Date): string {
+  return new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: STUDIO_TIMEZONE }).format(new Date(ts));
+}
+
+/** Short time for a list: '12:07 am' today, 'Yesterday', 'Mon' this week, '14 Dec', or '14 Dec 2025'. */
+export function listTime(ts: string | Date, now: Date = new Date()): string {
+  const day = studioDay(ts);
+  const today = studioDay(now);
+  const ago = daysBetween(day, today);
+  if (ago <= 0) return clockTime(ts);
+  if (ago === 1) return 'Yesterday';
+  if (ago < 7) return new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: 'UTC' }).format(parseDate(day));
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(parseDate(day));
+}
+
+/** Heading for a day in a conversation: 'Today', 'Yesterday', 'Monday, 14 December' (with the year when not this year). */
+export function dayHeading(day: string, today: string = todayISO()): string {
+  const ago = daysBetween(day, today);
+  if (ago === 0) return 'Today';
+  if (ago === 1) return 'Yesterday';
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(parseDate(day));
+}
